@@ -1,7 +1,8 @@
 ---
 name: review-sql-query
 description: Review a SQL query for correctness, performance and readability before it runs against production data.
-tags: [sql, data, code-review]
+metadata:
+  tags: "sql, data, code-review"
 ---
 
 # Review a SQL query

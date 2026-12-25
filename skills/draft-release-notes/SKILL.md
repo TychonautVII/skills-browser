@@ -1,7 +1,8 @@
 ---
 name: draft-release-notes
 description: Draft release notes from merged pull requests, grouped into features, fixes and breaking changes, in plain language for users.
-tags: [git, writing, release]
+metadata:
+  tags: "git, writing, release"
 ---
 
 # Draft release notes

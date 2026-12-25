@@ -43,6 +43,8 @@ Links to other skills, to headings, and back to this README work too. Links to a
 
 Keep to plain markdown and GitHub-style callouts (`> [!NOTE]`), so the same files read well on GitHub, on the site, and in Confluence.
 
+Before you open a pull request, check your skill with `python checks/check_skills.py your-skill-name`. [Contributing a skill](CONTRIBUTING.md) has the steps, and [checks/README.md](checks/README.md) explains each check.
+
 ## The browsable site
 
 **[Browse the skills site](https://tychonautvii.github.io/skills-browser/)**, or go straight to **[Browse skills](https://tychonautvii.github.io/skills-browser/skills/)** to search and filter by tag.

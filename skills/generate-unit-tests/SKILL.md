@@ -1,7 +1,8 @@
 ---
 name: generate-unit-tests
 description: Write focused unit tests for a function or module, covering the normal case, edge cases and failures, in the project's existing test style.
-tags: [testing, python, code-review]
+metadata:
+  tags: "testing, python, code-review"
 ---
 
 # Generate unit tests
