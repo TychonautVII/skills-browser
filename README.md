@@ -50,3 +50,32 @@ python sync.py && zensical serve     # or: zensical build
 ```
 
 `sync.py` copies this README and the skills into `site/docs/` before each build, and makes the Browse skills page from each skill's frontmatter. The copies are ignored by git, so the files in `skills/` stay the only source. It uses Python's standard library only, so Zensical is the one dependency.
+
+## Publishing to Confluence
+
+The same README and skills can be copied into Confluence Cloud as pages, with [md2conf](https://github.com/hunyadi/md2conf). This README becomes the parent page, each skill becomes a page under it, and a skill's other markdown files become pages under that skill. Tags become Confluence labels, and callouts become Confluence info, tip, note and warning boxes.
+
+Every push checks that the pages convert. Nothing is published until you add these settings in the repository's **Settings > Secrets and variables > Actions**:
+
+| Name | Kind | Value |
+| --- | --- | --- |
+| `CONFLUENCE_API_KEY` | Secret | An Atlassian API token for the account that publishes |
+| `CONFLUENCE_DOMAIN` | Variable | Your site, like `yourcompany.atlassian.net` |
+| `CONFLUENCE_USER_NAME` | Variable | The email address of that account |
+| `CONFLUENCE_SPACE_KEY` | Variable | The key of the space to publish into |
+| `CONFLUENCE_ROOT_PAGE` | Variable, optional | The ID of the page to publish under. Without it, pages go under the space's home page |
+
+Then run **Publish to Confluence** from the Actions tab, or push a change to `skills/`.
+
+> [!WARNING]
+> md2conf matches pages by title, and it overwrites a page whose title matches. Publish into a space or under a parent page set aside for these skills, and keep skill titles unique there.
+
+To try it from your own computer, with the same settings as environment variables:
+
+```sh
+pip install -r confluence/requirements.txt
+python confluence/prepare.py
+cd confluence/build
+python -m md2conf . --skip-update --skip-title-heading
+```
+

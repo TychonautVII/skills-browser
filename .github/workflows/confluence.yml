@@ -1,0 +1,63 @@
+# Publishes README.md and skills/ to Confluence Cloud with md2conf.
+# Every run checks that the markdown converts. Publishing happens only once the
+# repository has the Confluence settings described in the README.
+name: Publish to Confluence
+
+on:
+  push:
+    branches: [main]
+    paths: [README.md, "skills/**", "confluence/**", .github/workflows/confluence.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: confluence
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      CONFLUENCE_DOMAIN: ${{ vars.CONFLUENCE_DOMAIN }}
+      CONFLUENCE_SPACE_KEY: ${{ vars.CONFLUENCE_SPACE_KEY }}
+      CONFLUENCE_USER_NAME: ${{ vars.CONFLUENCE_USER_NAME }}
+      CONFLUENCE_ROOT_PAGE: ${{ vars.CONFLUENCE_ROOT_PAGE }}
+      CONFLUENCE_API_URL: ${{ vars.CONFLUENCE_API_URL }}
+      CONFLUENCE_API_KEY: ${{ secrets.CONFLUENCE_API_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: confluence/requirements.txt
+
+      - name: Stage the pages
+        run: |
+          pip install -r confluence/requirements.txt
+          python confluence/prepare.py
+
+      - name: Check that every page converts
+        working-directory: confluence/build
+        run: >
+          python -m md2conf . --local --skip-update --skip-title-heading
+          --domain example.atlassian.net --space CHECK
+
+      - name: Publish
+        if: env.CONFLUENCE_API_KEY != '' && env.CONFLUENCE_DOMAIN != '' && env.CONFLUENCE_SPACE_KEY != ''
+        run: |
+          # The check above wrote local copies; start from a clean stage.
+          python confluence/prepare.py
+          cd confluence/build
+          root=()
+          if [ -n "$CONFLUENCE_ROOT_PAGE" ]; then root=(--root-page "$CONFLUENCE_ROOT_PAGE"); fi
+          python -m md2conf . "${root[@]}" --skip-update --skip-title-heading \
+            --generated-by "This page is published from [GitHub](${{ github.server_url }}/${{ github.repository }}). Edit it there, because changes made here are overwritten." \
+            --version-message "Published from ${{ github.sha }}"
+
+      - name: Say why nothing was published
+        if: env.CONFLUENCE_API_KEY == '' || env.CONFLUENCE_DOMAIN == '' || env.CONFLUENCE_SPACE_KEY == ''
+        run: echo "::notice::Skipped publishing. Add the Confluence settings listed in the README to turn it on."
