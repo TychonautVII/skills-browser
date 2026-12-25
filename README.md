@@ -37,8 +37,10 @@ Keep to plain markdown and GitHub-style callouts (`> [!NOTE]`), so the same file
 
 The same markdown is published two ways, so you can compare them:
 
-- **Starlight** ([`sites/starlight`](sites/starlight/)): built with Astro Starlight, using Node.
-- **Zensical** ([`sites/zensical`](sites/zensical/)): built with Zensical, the successor to Material for MkDocs, using Python.
+- **[Starlight site](https://tychonautvii.github.io/skills-browser/starlight/)**: built with Astro Starlight, using Node. Source in [`sites/starlight`](sites/starlight/).
+- **[Zensical site](https://tychonautvii.github.io/skills-browser/zensical/)**: built with Zensical, the successor to Material for MkDocs, using Python. Source in [`sites/zensical`](sites/zensical/).
+
+To jump straight to the search and tag filters, open **Browse skills** on either site: [Starlight](https://tychonautvii.github.io/skills-browser/starlight/skills/) or [Zensical](https://tychonautvii.github.io/skills-browser/zensical/skills/).
 
 Each has a "Browse skills" page with a search box and tag filters, plus full-text search across every page. Both sites rebuild and publish to GitHub Pages on every push to `main`.
 
