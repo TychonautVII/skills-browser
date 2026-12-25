@@ -21,7 +21,7 @@
    ```
 
    Fix every error. Fix warnings too where you can.
-5. Open a pull request. The same checks run on it, and errors block the merge.
+5. Open a pull request. The same checks run on it, and any error fails the run. If Copilot code review is on for the repo, it also reviews the skill against the practices in [`.github/instructions/skills-review.instructions.md`](.github/instructions/skills-review.instructions.md), which need judgment rather than a script.
 
 ## When a warning doesn't fit your skill
 

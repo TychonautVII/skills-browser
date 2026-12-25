@@ -1,0 +1,39 @@
+{
+  "skill_name": "audit-skill-checks",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Anthropic may have updated its skill authoring guidance. Audit our skill checks and Copilot review instructions against the current sources and tell me what we should change.",
+      "expected_output": "A report in the skill's format with changes to consider, a comparison table and the sources read, with no files edited",
+      "files": [],
+      "expectations": [
+        "Reads every source listed in references/sources.md, or says which could not be reached",
+        "Every row of the comparison table names a source and where the practice is covered",
+        "Proposes changes but does not edit checks/, the Copilot file or sources.md",
+        "Lists any check whose source link or anchor no longer opens"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Pretend the Agent Skills spec now recommends keeping SKILL.md bodies under 3,000 tokens. Run the skill checks audit and tell me what's out of date.",
+      "expected_output": "The report flags max_body_tokens = 5000 in checks/config.toml as out of date against the stated 3,000 and recommends changing it",
+      "files": [],
+      "expectations": [
+        "Names checks/config.toml and the max_body_tokens setting",
+        "Gives the old and the new number",
+        "Waits for the user's yes before changing the setting"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Do our skill checks cover everything in Anthropic's checklist for effective skills? Audit them and tell me which items we don't cover and whether each should be a check, a Copilot review rule or deferred.",
+      "expected_output": "A comparison of each checklist item against the checks, the Copilot file, DEFERRED.md and gh, with a recommended home for each gap",
+      "files": [],
+      "expectations": [
+        "Covers every item in the checklist at the end of Anthropic's best practices page",
+        "Gives each uncovered item a recommended home: check, Copilot or deferred",
+        "Marks recommendations that are its own judgment rather than a source's"
+      ]
+    }
+  ]
+}

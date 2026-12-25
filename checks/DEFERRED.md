@@ -1,6 +1,6 @@
 # Deferred checks
 
-Checks we reviewed and chose not to build yet. Each could be added to `check_skills.py` as a warning, with its word list in `config.toml` so it can be tuned.
+Checks we reviewed and chose not to build yet. Each could be added to `check_skills.py` as a warning, with its word list in `config.toml` so it can be tuned. Until then, Copilot code review looks for all three, from [`.github/instructions/skills-review.instructions.md`](../.github/instructions/skills-review.instructions.md).
 
 ## Description says when to use the skill
 

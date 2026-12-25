@@ -140,6 +140,22 @@ class TestChecks(SkillTest):
         self.assertEqual(self.checks(d), ["time-sensitive"])
 
 
+class TestReport(SkillTest):
+    def test_every_check_has_fix_and_source(self):
+        for name, c in cs.CHECKS.items():
+            self.assertTrue(c.fix, name)
+            self.assertTrue(c.source.startswith("https://"), name)
+
+    def test_report_includes_fix_and_source(self):
+        f = cs.Finding("demo", "evals-present", cs.WARNING, "has no evals", self.root / "SKILL.md")
+        text = cs.report(f, github=False)
+        self.assertIn("Fix: ", text)
+        self.assertIn(cs.CHECKS["evals-present"].source, text)
+        annotation = cs.report(f, github=True)
+        self.assertTrue(annotation.startswith("::warning "))
+        self.assertIn("%0AFix: ", annotation)
+
+
 class TestAllowlist(SkillTest):
     def write_config(self, text):
         p = self.root / "config.toml"

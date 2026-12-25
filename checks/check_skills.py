@@ -2,7 +2,7 @@
 """Check skills in this repo against Agent Skills best practices.
 
 Usage:
-    python checks/check_skills.py                 # every skill in skills/
+    python checks/check_skills.py                 # every skill in skills/ and .claude/skills/
     python checks/check_skills.py summarize-csv   # one skill, by name
     python checks/check_skills.py skills/a skills/b
     python checks/check_skills.py --list          # what each check does
@@ -36,24 +36,79 @@ import yaml
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 DEFAULT_CONFIG = HERE / "config.toml"
+# Folders whose subfolders are skills. skills/ is the collection; .claude/skills/
+# holds skills for working on this repo, like the one that audits these checks.
+SKILL_ROOTS = [REPO / "skills", REPO / ".claude" / "skills"]
 
 ERROR, WARNING = "error", "warning"
 
-# Check name -> (severity, one-line summary). Names are what the allowlist uses.
+BP = "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices"
+SPEC = "https://agentskills.io/specification"
+SKILL_CREATOR = "https://github.com/anthropics/skills/blob/main/skills/skill-creator"
+
+
+@dataclass(frozen=True)
+class Check:
+    severity: str
+    summary: str
+    fix: str     # one line on how to fix it
+    source: str  # where the practice comes from
+
+
+# Check name -> Check. Names are what the allowlist uses.
 CHECKS = {
-    "frontmatter-keys": (ERROR, "Frontmatter uses only the standard keys"),
-    "optional-fields": (ERROR, "compatibility is short enough and metadata values are plain text"),
-    "body-tokens": (WARNING, "SKILL.md body is under the token budget"),
-    "description-length": (WARNING, "Description is long enough to say what the skill does"),
-    "broken-links": (ERROR, "Relative links in SKILL.md point to files that exist"),
-    "nested-references": (WARNING, "Files linked from SKILL.md don't link on to more markdown files"),
-    "table-of-contents": (WARNING, "Long markdown files start with a table of contents"),
-    "backslash-paths": (ERROR, "File paths use forward slashes"),
-    "unreferenced-files": (WARNING, "Every file in the skill is mentioned by SKILL.md"),
-    "script-compiles": (ERROR, "Python scripts compile and have a docstring"),
-    "evals-present": (WARNING, "evals/evals.json exists with enough evals"),
-    "evals-format": (ERROR, "evals/evals.json follows the skill-creator format"),
-    "time-sensitive": (WARNING, "No wording that goes out of date"),
+    "frontmatter-keys": Check(
+        ERROR, "Frontmatter uses only the standard keys",
+        "Move your own keys, like tags, under metadata as text values",
+        f"{SKILL_CREATOR}/scripts/quick_validate.py"),
+    "optional-fields": Check(
+        ERROR, "compatibility is short enough and metadata values are plain text",
+        'Quote metadata values, write lists as "a, b, c", and shorten compatibility',
+        f"{SPEC}#metadata-field"),
+    "body-tokens": Check(
+        WARNING, "SKILL.md body is under the token budget",
+        "Move detailed material into reference files and link them from SKILL.md",
+        f"{SPEC}#progressive-disclosure"),
+    "description-length": Check(
+        WARNING, "Description is long enough to say what the skill does",
+        "Say what the skill does and when to use it, with the key terms people use",
+        f"{BP}#writing-effective-descriptions"),
+    "broken-links": Check(
+        ERROR, "Relative links in SKILL.md point to files that exist",
+        "Fix the path, relative to the skill folder, or add the missing file",
+        f"{SPEC}#file-references"),
+    "nested-references": Check(
+        WARNING, "Files linked from SKILL.md don't link on to more markdown files",
+        "Link every reference file straight from SKILL.md",
+        f"{BP}#avoid-deeply-nested-references"),
+    "table-of-contents": Check(
+        WARNING, "Long markdown files start with a table of contents",
+        "Add a Contents section near the top that lists the file's sections",
+        f"{BP}#structure-longer-reference-files-with-table-of-contents"),
+    "backslash-paths": Check(
+        ERROR, "File paths use forward slashes",
+        "Write paths with forward slashes, like scripts/helper.py",
+        f"{BP}#avoid-windows-style-paths"),
+    "unreferenced-files": Check(
+        WARNING, "Every file in the skill is mentioned by SKILL.md",
+        "Say in SKILL.md when to read or run the file, or delete it",
+        f"{BP}#observe-how-claude-navigates-skills"),
+    "script-compiles": Check(
+        ERROR, "Python scripts compile and have a docstring",
+        "Fix the syntax error, and start the script with a docstring saying what it does and how to run it",
+        f"{BP}#checklist-for-effective-skills"),
+    "evals-present": Check(
+        WARNING, "evals/evals.json exists with enough evals",
+        "Add evals/evals.json with at least 3 realistic prompts; see checks/README.md#evals",
+        f"{BP}#build-evaluations-first"),
+    "evals-format": Check(
+        ERROR, "evals/evals.json follows the skill-creator format",
+        "Match the format in checks/README.md#evals",
+        f"{SKILL_CREATOR}/references/schemas.md"),
+    "time-sensitive": Check(
+        WARNING, "No wording that goes out of date",
+        "State the current way, and move history under an Old patterns heading",
+        f"{BP}#avoid-time-sensitive-information"),
 }
 
 DEFAULTS = {
@@ -120,7 +175,7 @@ def load_config(path: Path) -> tuple[dict, dict[tuple[str, str], str]]:
             raise SystemExit(f"{where} needs both skill and check")
         if check not in CHECKS:
             raise SystemExit(f"{where}: unknown check '{check}'. Run with --list to see them")
-        if CHECKS[check][0] != WARNING:
+        if CHECKS[check].severity != WARNING:
             raise SystemExit(f"{where}: '{check}' is an error, and only warnings can be allowed")
         if not reason:
             raise SystemExit(f"{where} needs a reason")
@@ -478,21 +533,22 @@ def check_skill(skill_dir: Path, cfg: dict, allow: dict) -> tuple[list[Finding],
     findings, allowed = [], []
     for fn in ALL:
         for check, message, path in fn(skill, cfg):
-            f = Finding(skill.name, check, CHECKS[check][0], message, path)
+            f = Finding(skill.name, check, CHECKS[check].severity, message, path)
             (allowed if (skill.name, check) in allow and f.severity == WARNING else findings).append(f)
     return findings, allowed
 
 
 def find_skills(args: list[str]) -> list[Path]:
     if not args:
-        return sorted(p.parent for p in (REPO / "skills").glob("*/SKILL.md"))
+        return [p.parent for root in SKILL_ROOTS for p in sorted(root.glob("*/SKILL.md"))]
     dirs = []
     for a in args:
         p = Path(a)
         if p.name == "SKILL.md":
             p = p.parent
-        if not p.is_dir() and (REPO / "skills" / a).is_dir():
-            p = REPO / "skills" / a
+        for root in SKILL_ROOTS:
+            if not p.is_dir() and (root / a).is_dir():
+                p = root / a
         if not p.is_dir():
             raise SystemExit(f"No skill folder found for '{a}'. Give a folder path or a skill name in skills/")
         dirs.append(p.resolve())
@@ -500,23 +556,29 @@ def find_skills(args: list[str]) -> list[Path]:
 
 
 def report(f: Finding, github: bool) -> str:
+    c = CHECKS.get(f.check)
+    fix = f"Fix: {c.fix}." if c else ""
+    source = f"Why: {c.source}" if c else ""
     if github:
-        msg = f.message.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
-        return f"::{f.severity} file={rel(f.path)},title={f.check}::{f.skill}: {msg}"
-    return f"{f.severity.upper():7} {f.skill} [{f.check}] {rel(f.path)}: {f.message}"
+        msg = f"{f.skill}: {f.message}\n{fix}\n{source}".strip()
+        msg = msg.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+        return f"::{f.severity} file={rel(f.path)},title={f.check}::{msg}"
+    lines = [f"{f.severity.upper():7} {f.skill} [{f.check}] {rel(f.path)}: {f.message}"]
+    lines += [f"        {x}" for x in (fix, source) if x]
+    return "\n".join(lines)
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Check skills against Agent Skills best practices.")
-    ap.add_argument("skills", nargs="*", help="skill folders or names (default: every skill in skills/)")
+    ap.add_argument("skills", nargs="*", help="skill folders or names (default: every skill in skills/ and .claude/skills/)")
     ap.add_argument("--config", type=Path, default=DEFAULT_CONFIG, help="settings and allowlist file")
     ap.add_argument("--strict", action="store_true", help="fail on warnings too")
     ap.add_argument("--list", action="store_true", help="list the checks and exit")
     args = ap.parse_args(argv)
 
     if args.list:
-        for name, (sev, summary) in CHECKS.items():
-            print(f"{name:20} {sev:8} {summary}")
+        for name, c in CHECKS.items():
+            print(f"{name:20} {c.severity:8} {c.summary}\n{'':29} source: {c.source}")
         return 0
 
     cfg, allow = load_config(args.config)
@@ -528,8 +590,8 @@ def main(argv: list[str] | None = None) -> int:
 
     errors = warnings = skipped = 0
     for skill_name, check in allow:
-        if not (REPO / "skills" / skill_name).is_dir():
-            print(f"WARNING config.toml allows {check} for '{skill_name}', but there's no skills/{skill_name}")
+        if not any((root / skill_name).is_dir() for root in SKILL_ROOTS):
+            print(f"WARNING config.toml allows {check} for '{skill_name}', but there's no skill folder by that name")
             warnings += 1
     for d in dirs:
         findings, allowed = check_skill(d, cfg, allow)
