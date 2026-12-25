@@ -17,6 +17,14 @@ Use this skill when you're handed a CSV and need to understand it before doing a
    - the share of missing values per column
 3. Point out anything surprising, like a numeric column stored as text or duplicate IDs.
 
+Or run [`scripts/profile_csv.py`](scripts/profile_csv.py), which prints the same profile:
+
+```sh
+python scripts/profile_csv.py data.csv
+```
+
+The core of it:
+
 ```python
 import pandas as pd
 

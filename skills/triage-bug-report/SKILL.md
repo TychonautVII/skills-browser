@@ -18,3 +18,5 @@ Use this skill when a new bug report comes in and nobody has looked at it yet.
    - **Medium:** a feature is broken, with a workaround.
    - **Low:** cosmetic or rare.
 5. Suggest an owner based on who last changed the code involved.
+
+See the [list of all skills](../../README.md#skills) for related skills, and jump back to the [steps](#steps) if a report needs a second pass.

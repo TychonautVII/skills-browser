@@ -1,9 +1,18 @@
-"""Copy the repo's README and skills into Zensical's docs folder before each build.
+"""Copy the repo's README and skills into a build folder: Zensical's docs/ by default,
+or a folder for md2conf to publish to Confluence with `--confluence DIR`.
 
 The markdown files stay where they are in the repo; this only makes build copies.
 No dependencies: Python's standard library only.
+
+What happens to the files in a skill folder:
+- SKILL.md and other markdown become pages, except markdown in scripts/ or assets/.
+- Images are copied, so they show on the page.
+- Everything else (scripts, templates, data files) stays in the repo, and links
+  to it point to the file on GitHub.
+- Links to anything outside skills/, other than the README, also point to GitHub.
 """
 
+import argparse
 import html
 import os
 import re
@@ -23,6 +32,9 @@ REPO_URL = f"https://github.com/{REPO_SLUG}"
 FRONTMATTER = re.compile(r"^---\r?\n(.*?)\r?\n---\r?\n?", re.S)
 FENCE = re.compile(r"^\s*(```|~~~)")
 CALLOUT = re.compile(r"^>\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$", re.I)
+LINK = re.compile(r"(\]\()([^)\s]+)(\))")
+IMAGES = {".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp"}
+FILE_FOLDERS = {"scripts", "assets"}
 ADMONITIONS = {"NOTE": "note", "TIP": "tip", "IMPORTANT": 'info "Important"', "WARNING": "warning", "CAUTION": "danger"}
 
 
@@ -51,14 +63,65 @@ def take_h1(body):
     return (m.group(1), body[m.end():].lstrip("\n")) if m else (None, body)
 
 
-def convert(body, is_readme=False):
-    """GitHub callouts -> admonitions, SKILL.md links -> index.md, README links outside skills/ -> GitHub."""
+def github_url(rel):
+    kind = "tree" if (REPO / rel).is_dir() else "blob"
+    return f"{REPO_URL}/{kind}/{BRANCH}/{rel.as_posix()}"
+
+
+def is_page(rel):
+    """A repo path under skills/<skill>/ that becomes a page of its own."""
+    inside = rel.parts[2:]
+    return rel.suffix == ".md" and bool(inside) and inside[0] not in FILE_FOLDERS
+
+
+def is_copied(rel):
+    """A repo path under skills/<skill>/ that's copied into the build: pages and images."""
+    return is_page(rel) or rel.suffix.lower() in IMAGES
+
+
+def build_path(rel, confluence):
+    """Where a repo file lands in the build folder."""
+    index = "README.md" if confluence else "index.md"
+    if rel == Path("README.md") or rel.name == "SKILL.md":
+        return rel.with_name(index)
+    return rel
+
+
+def resolve(source, href, confluence):
+    """Rewrite one relative link from repo file `source` to work in the build."""
+    if re.match(r"^([a-z][a-z0-9+.-]*:|/|#)", href, re.I):
+        return href
+    path, _, frag = href.partition("#")
+    frag = f"#{frag}" if frag else ""
+    target = (source.parent / path).resolve()
+    try:
+        rel = target.relative_to(REPO)
+    except ValueError:
+        return href
+    if not target.exists():
+        return href
+    skill_file = len(rel.parts) > 2 and rel.parts[0] == "skills" and (SKILLS / rel.parts[1] / "SKILL.md").is_file()
+    if rel == Path("README.md") or (skill_file and target.is_file() and is_copied(rel)):
+        dest = build_path(rel, confluence)
+    elif rel == Path("skills") and not confluence:
+        dest = Path("skills/index.md")  # the Browse skills page
+    elif len(rel.parts) == 2 and rel.parts[0] == "skills" and (target / "SKILL.md").is_file():
+        dest = build_path(rel / "SKILL.md", confluence)  # a skill's folder -> its page
+    else:
+        return github_url(rel) + frag
+    here = build_path(source.relative_to(REPO), confluence).parent
+    return Path(os.path.relpath(dest, here)).as_posix() + frag
+
+
+def convert(body, source, confluence=False):
+    """Rewrite links, and on the site turn GitHub callouts into Zensical admonitions.
+    md2conf reads GitHub callouts itself, so Confluence copies keep them."""
     out, in_fence, lines, i = [], False, body.split("\n"), 0
     while i < len(lines):
         line = lines[i]
         if FENCE.match(line):
             in_fence = not in_fence
-        m = None if in_fence else CALLOUT.match(line)
+        m = None if in_fence or confluence else CALLOUT.match(line)
         if m:
             out.append(f"!!! {ADMONITIONS[m.group(1).upper()]}")
             out.append("")
@@ -69,14 +132,34 @@ def convert(body, is_readme=False):
         elif in_fence:
             out.append(line)
         else:
-            if is_readme:
-                line = re.sub(r"\]\(skills/\)", "](skills/index.md)", line)
-                line = re.sub(r"\]\((?![a-z]+:|/|#|skills/)([^)\s]+)\)",
-                              lambda m: f"]({REPO_URL}/tree/{BRANCH}/{m.group(1)})", line, flags=re.I)
-            line = re.sub(r"\]\(([^)\s]*?)SKILL\.md(#[^)\s]*)?\)", lambda m: f"]({m.group(1)}index.md{m.group(2) or ''})", line)
-            out.append(line)
+            out.append(LINK.sub(lambda m: m.group(1) + resolve(source, m.group(2), confluence) + m.group(3), line))
         i += 1
     return "\n".join(out)
+
+
+def skill_files(folder):
+    """The files of one skill that go into the build."""
+    return [f for f in sorted(folder.rglob("*")) if f.is_file() and is_copied(f.relative_to(REPO))]
+
+
+def confluence(out):
+    """Stage plain markdown for md2conf: README.md at the top, one README.md per skill."""
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir(parents=True)
+    source = REPO / "README.md"
+    (out / "README.md").write_text(convert(source.read_text(encoding="utf-8"), source, True), encoding="utf-8")
+    count = 0
+    for folder in sorted(p for p in SKILLS.iterdir() if (p / "SKILL.md").is_file()):
+        count += 1
+        for file in skill_files(folder):
+            rel = file.relative_to(REPO)
+            dest = out / build_path(rel, True)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            if file.suffix == ".md":
+                dest.write_text(convert(file.read_text(encoding="utf-8"), file, True), encoding="utf-8")
+            else:
+                shutil.copy2(file, dest)
+    print(f"Staged README and {count} skills in {out}")
 
 
 def write(dest, title, fm, body):
@@ -86,22 +169,27 @@ def write(dest, title, fm, body):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--confluence", metavar="DIR", type=Path,
+                        help="stage plain markdown for md2conf in DIR instead of building docs/")
+    args = parser.parse_args()
+    if args.confluence:
+        return confluence(args.confluence.resolve())
+
     shutil.rmtree(DOCS, ignore_errors=True)
     DOCS.mkdir(parents=True)
 
     # README -> home page.
     fm, body = split((REPO / "README.md").read_text(encoding="utf-8"))
     h1, body = take_h1(body)
-    write(DOCS / "index.md", h1 or "Agent skills", fm, convert(body, is_readme=True))
+    write(DOCS / "index.md", h1 or "Agent skills", fm, convert(body, REPO / "README.md"))
 
     # Each skill folder -> skills/<folder>/index.md, plus any other files inside it.
     skills = []
     for folder in sorted(p for p in SKILLS.iterdir() if (p / "SKILL.md").is_file()):
-        for file in sorted(folder.rglob("*")):
-            if file.is_dir():
-                continue
+        for file in skill_files(folder):
             rel = file.relative_to(folder)
-            dest = DOCS / "skills" / folder.name / rel
+            dest = DOCS / build_path(file.relative_to(REPO), False)
             if file.suffix != ".md":
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(file, dest)
@@ -112,9 +200,9 @@ def main():
                 name = field(fm, "name") or folder.name
                 skills.append({"name": name, "folder": folder.name,
                                "description": field(fm, "description") or "", "tags": tags_of(fm)})
-                write(dest.with_name("index.md"), name, fm, convert(body))
+                write(dest, name, fm, convert(body, file))
             else:
-                write(dest, h1 or file.stem, fm, convert(body))
+                write(dest, h1 or file.stem, fm, convert(body, file))
 
     # The catalog page: every skill as a card, filtered by assets/catalog.js.
     all_tags = sorted({t for s in skills for t in s["tags"]})

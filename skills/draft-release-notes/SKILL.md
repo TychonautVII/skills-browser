@@ -8,6 +8,8 @@ tags: [git, writing, release]
 
 Use this skill when a release is being cut and someone needs notes for users.
 
+![Pull requests flow into New, Fixed and Breaking changes](assets/release-flow.png)
+
 ## Steps
 
 1. List the pull requests merged since the last release tag.

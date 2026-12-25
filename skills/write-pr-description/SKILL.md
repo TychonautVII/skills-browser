@@ -12,7 +12,7 @@ Use this skill when someone asks for a pull request description, or when you ope
 
 1. Read the full diff and any linked issue.
 2. Check the repository for a PR template and follow its headings if there is one.
-3. Otherwise write three short sections:
+3. Otherwise start from [the PR template](assets/pr-template.md) and fill in its sections:
    - **Before:** what a user or developer saw before the change.
    - **After:** what they see now.
    - **How:** the approach, in two or three sentences.

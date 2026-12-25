@@ -29,7 +29,17 @@ A collection of skills for coding and data agents. Each skill is a folder in [`s
    ---
    ```
 
-3. Write the instructions below it in plain markdown. Put longer reference material in other `.md` files in the same folder and link to them.
+3. Write the instructions below it in plain markdown, and link to any other files with relative links.
+
+Other files in a skill folder are handled like this, on the site and in Confluence:
+
+| What | Where | Shows up as |
+| --- | --- | --- |
+| Reference docs | `.md` files anywhere but `scripts/` and `assets/`, like `references/` | Pages of their own, under the skill |
+| Images | Any folder | Pictures on the page |
+| Scripts, templates and data | `scripts/`, `assets/` and other non-markdown files | Links to the file on GitHub |
+
+Links to other skills, to headings, and back to this README work too. Links to anything else in the repo point to GitHub.
 
 Keep to plain markdown and GitHub-style callouts (`> [!NOTE]`), so the same files read well on GitHub, on the site, and in Confluence.
 
@@ -74,8 +84,8 @@ To try it from your own computer, with the same settings as environment variable
 
 ```sh
 pip install -r confluence/requirements.txt
-python confluence/prepare.py
+python site/sync.py --confluence confluence/build
 cd confluence/build
-python -m md2conf . --skip-update --skip-title-heading
+python -m md2conf . --skip-update --skip-title-heading --heading-anchors
 ```
 
