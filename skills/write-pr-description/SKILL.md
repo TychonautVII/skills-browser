@@ -1,7 +1,8 @@
 ---
 name: write-pr-description
 description: Write a clear pull request description from a diff, with a before and after summary, how it works, and how to test it.
-tags: [git, code-review, writing]
+metadata:
+  tags: "git, code-review, writing"
 ---
 
 # Write a PR description

@@ -1,7 +1,8 @@
 ---
 name: triage-bug-report
 description: Triage a new bug report by reproducing it, finding the likely cause, and labeling its severity and owner.
-tags: [support, debugging]
+metadata:
+  tags: "support, debugging"
 ---
 
 # Triage a bug report

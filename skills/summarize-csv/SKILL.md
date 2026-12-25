@@ -1,7 +1,8 @@
 ---
 name: summarize-csv
 description: Profile a CSV file and summarize its shape, column types, missing values and anything unusual, without printing the whole table.
-tags: [data, python, analysis]
+metadata:
+  tags: "data, python, analysis"
 ---
 
 # Summarize a CSV file
