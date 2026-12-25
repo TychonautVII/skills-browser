@@ -90,10 +90,10 @@ The workflow installs confluence-sync from its private repo, so it needs a token
 1. On GitHub, open your profile picture's menu and choose **Settings**, then **Developer settings** at the bottom of the left-hand list, then **Personal access tokens > Fine-grained tokens**. Or go straight to <https://github.com/settings/personal-access-tokens/new>.
 2. Choose **Generate new token**, and fill in:
    - **Token name:** something you'll recognize, like `skills-browser: install confluence-sync`.
-   - **Expiration:** up to a year. When it runs out, the workflow stops with a warning that names this secret, and you make a new one the same way.
+   - **Expiration:** your choice. Once it runs out, the **Install confluence-sync** step fails, and you make a new token the same way and replace the secret.
    - **Resource owner:** the account that owns confluence-sync (TychonautVII).
    - **Repository access:** **Only select repositories**, then pick **confluence-sync** alone.
-   - **Permissions:** under **Repositories**, choose **Add permissions**, pick **Contents**, and set it to **Read-only**. GitHub adds **Metadata: Read-only** by itself. Add nothing else.
+   - **Permissions:** in the repository permissions, set **Contents** to **Read-only**. GitHub adds **Metadata: Read-only** by itself. Leave everything else at no access.
 3. Choose **Generate token**, and copy it. GitHub shows it only once.
 4. In this repo, go to **Settings > Secrets and variables > Actions** and choose **New repository secret**. Name it `CONFLUENCE_SYNC_TOKEN`, paste the token, and choose **Add secret**.
 5. Go to **Actions > Publish to Confluence** and choose **Run workflow**. The **Install confluence-sync** step should pass, and **Check that every page converts** should run.
