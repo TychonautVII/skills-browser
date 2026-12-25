@@ -96,20 +96,20 @@ The inside of the block is Confluence's XHTML, not markdown. Only Confluence sho
 
 ### Page width and image alignment
 
-These go in the page's frontmatter, beside `name` and `tags`:
+These go under `metadata` in the page's frontmatter, beside its tags:
 
 ```yaml
 ---
 name: summarize-csv
 description: ...
-tags: [data, python]
-properties:
-  content-appearance-published: full-width   # or fixed-width
-alignment: left                               # images: left, center or right
+metadata:
+  tags: "data, python"
+  confluence-width: full-width   # or fixed-width
+  confluence-alignment: left     # images: left, center or right
 ---
 ```
 
-To set the width for every page instead, put the `properties` lines in a YAML file and add `--global-properties that-file.yaml` to the md2conf commands in the workflow. A page's own frontmatter wins over the shared file.
+To set the width for every page instead, make a YAML file with the line `content-appearance-published: full-width` and add `--global-properties that-file.yaml` to the md2conf commands in the workflow. A page's own setting wins over the shared file.
 
 ### Fonts
 

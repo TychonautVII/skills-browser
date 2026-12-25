@@ -14,6 +14,7 @@ What happens to the files in a skill folder:
 
 import argparse
 import html
+import json
 import os
 import re
 import shutil
@@ -51,13 +52,43 @@ def field(fm, key):
     return m.group(1) if m else None
 
 
+def metadata_of(fm):
+    """Read the `metadata:` block of frontmatter as plain text values, without a YAML library."""
+    m = re.search(r"^metadata:\s*\n((?:[ \t]+.*\n?)+)", fm, re.M)
+    if not m:
+        return {}
+    pairs = re.findall(r"^[ \t]+([\w.-]+):[ \t]*(.*?)[ \t]*$", m.group(1), re.M)
+    return {k: v.strip("\"'") for k, v in pairs}
+
+
 def tags_of(fm):
-    """Read `tags: [a, b]` or a `tags:` block list, without a YAML library."""
+    """A skill's tags: `metadata.tags` as comma-separated text, like "sql, data".
+    An older top-level `tags: [a, b]` list still works."""
     m = re.search(r"^tags:\s*\[(.*?)\]\s*$", fm, re.M)
     if m:
         return [t.strip().strip("\"'") for t in m.group(1).split(",") if t.strip()]
     m = re.search(r"^tags:\s*\n((?:\s*-\s*.+\n?)+)", fm, re.M)
-    return [t.strip().strip("\"'") for t in re.findall(r"-\s*(.+)", m.group(1))] if m else []
+    if m:
+        return [t.strip().strip("\"'") for t in re.findall(r"-\s*(.+)", m.group(1))]
+    return [t.strip() for t in metadata_of(fm).get("tags", "").split(",") if t.strip()]
+
+
+def lift(fm, confluence):
+    """Copy the metadata values the tools need to the top level of the build copy:
+    tags for Zensical's tags pages and Confluence labels, and on Confluence also
+    page width and image alignment, in the form md2conf reads."""
+    meta, add = metadata_of(fm), []
+    tags = tags_of(fm)
+    if tags and not re.search(r"^tags:", fm, re.M):
+        add.append("tags: " + json.dumps(tags))
+    if confluence:
+        width = meta.get("confluence-width")
+        if width and not re.search(r"^properties:", fm, re.M):
+            add.append(f"properties:\n  content-appearance-published: {json.dumps(width)}")
+        align = meta.get("confluence-alignment")
+        if align and not re.search(r"^alignment:", fm, re.M):
+            add.append(f"alignment: {json.dumps(align)}")
+    return "\n".join([fm, *add]) if fm else "\n".join(add)
 
 
 def take_h1(body):
@@ -192,6 +223,14 @@ def convert(body, source, confluence=False):
     return "\n".join(out)
 
 
+def stage(text, source):
+    """One page's Confluence copy: links rewritten, metadata lifted, header added."""
+    fm, body = split(text)
+    body = convert(body, source, True)
+    fm = lift(fm, confluence=True)
+    return add_header(f"---\n{fm}\n---\n\n{body}" if fm else body, source)
+
+
 def add_header(text, source):
     """Put confluence/header.md under the page's first heading, filling in its placeholders."""
     if not HEADER_FILE.is_file() or not HEADER_FILE.read_text(encoding="utf-8").strip():
@@ -222,7 +261,7 @@ def confluence(out):
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
     source = REPO / "README.md"
-    (out / "README.md").write_text(add_header(convert(source.read_text(encoding="utf-8"), source, True), source), encoding="utf-8")
+    (out / "README.md").write_text(stage(source.read_text(encoding="utf-8"), source), encoding="utf-8")
     count = 0
     for folder in sorted(p for p in SKILLS.iterdir() if (p / "SKILL.md").is_file()):
         count += 1
@@ -231,7 +270,7 @@ def confluence(out):
             dest = out / build_path(rel, True)
             dest.parent.mkdir(parents=True, exist_ok=True)
             if file.suffix == ".md":
-                dest.write_text(add_header(convert(file.read_text(encoding="utf-8"), file, True), file), encoding="utf-8")
+                dest.write_text(stage(file.read_text(encoding="utf-8"), file), encoding="utf-8")
             else:
                 shutil.copy2(file, dest)
     print(f"Staged README and {count} skills in {out}")
@@ -239,6 +278,7 @@ def confluence(out):
 
 def write(dest, title, fm, body):
     dest.parent.mkdir(parents=True, exist_ok=True)
+    fm = lift(fm, confluence=False)
     head = fm if re.search(r"^title:", fm, re.M) else f'title: "{title}"' + (f"\n{fm}" if fm else "")
     dest.write_text(f"---\n{head}\n---\n\n{body}", encoding="utf-8")
 

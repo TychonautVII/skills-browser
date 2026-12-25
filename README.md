@@ -25,9 +25,12 @@ A collection of skills for coding and data agents. Each skill is a folder in [`s
    ---
    name: review-sql-query
    description: One or two sentences on what the skill does and when to use it.
-   tags: [sql, data, code-review]
+   metadata:
+     tags: "sql, data, code-review"
    ---
    ```
+
+   Only the standard keys go at the top level. Anything else, like tags, goes under `metadata` as plain text, and tags are separated by commas.
 
 3. Write the instructions below it in plain markdown, and link to any other files with relative links.
 
