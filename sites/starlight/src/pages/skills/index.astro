@@ -11,7 +11,8 @@ const searchText = (s) => [s.data.title, s.data.description ?? '', ...s.data.tag
 ---
 <StarlightPage frontmatter={{ title: 'Browse skills', description: 'Search and filter every skill in this repository.', tableOfContents: false }}>
   <link rel="stylesheet" href={`${base}catalog.css`} />
-  <div class="skill-catalog" data-skill-catalog>
+  <!-- not-content opts out of Starlight's spacing for article text, which pushed the tag buttons apart. -->
+  <div class="skill-catalog not-content" data-skill-catalog>
     <input type="search" placeholder="Filter by name, description or tag" aria-label="Filter skills" />
     <div class="tag-filters" role="group" aria-label="Tags">
       {tags.map((t) => <button type="button" data-tag={t} aria-pressed="false">{t}</button>)}
