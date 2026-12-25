@@ -74,7 +74,7 @@ Every push checks that the pages convert. The workflow needs these settings in t
 
 | Name | Kind | Value |
 | --- | --- | --- |
-| `CONFLUENCE_SYNC_TOKEN` | Secret | A token that can read the confluence-sync repo, so the workflow can install it. Make a fine-grained personal access token with access to only that repo and **Contents: Read-only** |
+| `CONFLUENCE_SYNC_TOKEN` | Secret | A GitHub token that can read the private confluence-sync repo, so the workflow can install it. See [Making the confluence-sync token](#making-the-confluence-sync-token) |
 | `CONFLUENCE_API_KEY` | Secret | An Atlassian API token for the account that publishes |
 | `CONFLUENCE_DOMAIN` | Variable | Your site, like `yourcompany.atlassian.net` |
 | `CONFLUENCE_USER_NAME` | Variable | The email address of that account |
@@ -82,6 +82,23 @@ Every push checks that the pages convert. The workflow needs these settings in t
 | `CONFLUENCE_ROOT_PAGE` | Variable, optional | The ID of the page to publish under. Without it, pages go under the space's home page |
 
 Then run **Publish to Confluence** from the Actions tab, or push a change to `skills/`.
+
+### Making the confluence-sync token
+
+The workflow installs confluence-sync from its private repo, so it needs a token that can read that repo and nothing else. You make it once, as someone who can read the repo:
+
+1. On GitHub, open your profile picture's menu and choose **Settings**, then **Developer settings** at the bottom of the left-hand list, then **Personal access tokens > Fine-grained tokens**. Or go straight to <https://github.com/settings/personal-access-tokens/new>.
+2. Choose **Generate new token**, and fill in:
+   - **Token name:** something you'll recognize, like `skills-browser: install confluence-sync`.
+   - **Expiration:** up to a year. When it runs out, the workflow stops with a warning that names this secret, and you make a new one the same way.
+   - **Resource owner:** the account that owns confluence-sync (TychonautVII).
+   - **Repository access:** **Only select repositories**, then pick **confluence-sync** alone.
+   - **Permissions:** under **Repositories**, choose **Add permissions**, pick **Contents**, and set it to **Read-only**. GitHub adds **Metadata: Read-only** by itself. Add nothing else.
+3. Choose **Generate token**, and copy it. GitHub shows it only once.
+4. In this repo, go to **Settings > Secrets and variables > Actions** and choose **New repository secret**. Name it `CONFLUENCE_SYNC_TOKEN`, paste the token, and choose **Add secret**.
+5. Go to **Actions > Publish to Confluence** and choose **Run workflow**. The **Install confluence-sync** step should pass, and **Check that every page converts** should run.
+
+The token can only read confluence-sync, so it can't change anything, and GitHub hides it in the workflow's logs. If your organization doesn't allow fine-grained tokens, confluence-sync's [GitHub Actions guide](https://github.com/TychonautVII/confluence-sync/blob/main/docs/github-actions.md) shows how to use a deploy key instead.
 
 Each page starts with a short header that says it's published from GitHub. To change that header, or to add colors and other styling to a page, see [Confluence pages: header and styling](confluence/README.md).
 
