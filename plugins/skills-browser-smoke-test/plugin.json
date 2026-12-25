@@ -1,0 +1,9 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "skills-browser-smoke-test",
+  "version": "0.1.0",
+  "description": "A one-skill test plugin that checks this repo's plugins install and load in Claude Code, Copilot and Codex.",
+  "author": {
+    "name": "TychonautVII"
+  }
+}

@@ -2,7 +2,7 @@
 """Check skills in this repo against Agent Skills best practices.
 
 Usage:
-    python checks/check_skills.py                 # every skill in skills/ and .claude/skills/
+    python checks/check_skills.py                 # every skill in skills/, .claude/skills/ and plugins/
     python checks/check_skills.py summarize-csv   # one skill, by name
     python checks/check_skills.py skills/a skills/b
     python checks/check_skills.py --list          # what each check does
@@ -37,8 +37,9 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 DEFAULT_CONFIG = HERE / "config.toml"
 # Folders whose subfolders are skills. skills/ is the collection; .claude/skills/
-# holds skills for working on this repo, like the one that audits these checks.
-SKILL_ROOTS = [REPO / "skills", REPO / ".claude" / "skills"]
+# holds skills for working on this repo, like the one that audits these checks;
+# plugins/<plugin>/skills/ holds the skills each plugin ships.
+SKILL_ROOTS = [REPO / "skills", REPO / ".claude" / "skills", *sorted(REPO.glob("plugins/*/skills"))]
 
 ERROR, WARNING = "error", "warning"
 
@@ -570,7 +571,7 @@ def report(f: Finding, github: bool) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Check skills against Agent Skills best practices.")
-    ap.add_argument("skills", nargs="*", help="skill folders or names (default: every skill in skills/ and .claude/skills/)")
+    ap.add_argument("skills", nargs="*", help="skill folders or names (default: every skill in skills/, .claude/skills/ and plugins/)")
     ap.add_argument("--config", type=Path, default=DEFAULT_CONFIG, help="settings and allowlist file")
     ap.add_argument("--strict", action="store_true", help="fail on warnings too")
     ap.add_argument("--list", action="store_true", help="list the checks and exit")

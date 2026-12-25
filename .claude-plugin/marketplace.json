@@ -1,0 +1,14 @@
+{
+  "name": "skills-browser",
+  "description": "Plugins from the skills-browser repo",
+  "owner": {
+    "name": "TychonautVII"
+  },
+  "plugins": [
+    {
+      "name": "skills-browser-smoke-test",
+      "source": "./plugins/skills-browser-smoke-test",
+      "description": "A one-skill test plugin that checks plugins install and load in each tool"
+    }
+  ]
+}

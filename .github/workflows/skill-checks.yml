@@ -5,9 +5,9 @@ name: Check skills
 
 on:
   push:
-    paths: ["skills/**", ".claude/skills/**", "checks/**", ".github/workflows/skill-checks.yml"]
+    paths: ["skills/**", ".claude/skills/**", "plugins/**", "checks/**", ".github/workflows/skill-checks.yml"]
   pull_request:
-    paths: ["skills/**", ".claude/skills/**", "checks/**", ".github/workflows/skill-checks.yml"]
+    paths: ["skills/**", ".claude/skills/**", "plugins/**", "checks/**", ".github/workflows/skill-checks.yml"]
   workflow_dispatch:
 
 permissions:

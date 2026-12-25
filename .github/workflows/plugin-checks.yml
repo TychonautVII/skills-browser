@@ -1,0 +1,50 @@
+# Installs every plugin in .claude-plugin/marketplace.json with the Claude Code,
+# GitHub Copilot and Codex command-line tools and checks that its skills load in
+# each one. No sign-ins or API keys are needed. See plugins/README.md.
+#
+# Pushes and pull requests use the tool versions pinned below, so a run only
+# changes when this repo does. The weekly run uses the latest versions, to warn
+# when a tool update breaks a plugin.
+name: Check plugins
+
+on:
+  push:
+    paths: ["plugins/**", ".claude-plugin/**", "checks/test_plugins.sh", ".github/workflows/plugin-checks.yml"]
+  pull_request:
+    paths: ["plugins/**", ".claude-plugin/**", "checks/test_plugins.sh", ".github/workflows/plugin-checks.yml"]
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CLAUDE_CODE_VERSION: "2.1.358"
+  COPILOT_CLI_VERSION: "1.0.129"
+  CODEX_CLI_VERSION: "0.180.0"
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        tool: [claude, copilot, codex]
+    steps:
+      - uses: actions/checkout@v7
+
+      # Uses the Node.js that comes with the runner.
+      - name: Install ${{ matrix.tool }}
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            CLAUDE_CODE_VERSION=latest COPILOT_CLI_VERSION=latest CODEX_CLI_VERSION=latest
+          fi
+          case "${{ matrix.tool }}" in
+            claude)  npm install -g "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION" ;;
+            copilot) npm install -g "@github/copilot@$COPILOT_CLI_VERSION" ;;
+            codex)   npm install -g "@openai/codex@$CODEX_CLI_VERSION" ;;
+          esac
+
+      - name: Install the plugins and check their skills load
+        run: checks/test_plugins.sh ${{ matrix.tool }}

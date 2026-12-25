@@ -42,3 +42,8 @@ time_sensitive_skip_headings = 'old patterns|legacy|deprecated|history|changelog
 # skill = "summarize-csv"          # the skill's folder name
 # check = "unreferenced-files"     # a warning's name, from --list
 # reason = "data/sample.csv is only used by the evals"
+
+[[allow]]
+skill = "plugin-smoke-test"
+check = "evals-present"
+reason = "It only proves the test plugin loads; checks/test_plugins.sh is its test"
