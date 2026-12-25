@@ -3,7 +3,7 @@
 site_name = "Agent skills"
 site_description = "Browse, search and filter the skills in this repository."
 # The workflow overrides this for GitHub Pages.
-site_url = "https://tychonautvii.github.io/skills-browser/zensical/"
+site_url = "https://tychonautvii.github.io/skills-browser/"
 repo_url = "https://github.com/TychonautVII/skills-browser"
 repo_name = "skills-browser"
 docs_dir = "docs"

@@ -11,10 +11,10 @@ import shutil
 from pathlib import Path
 
 SITE = Path(__file__).resolve().parent
-REPO = SITE.parent.parent
+REPO = SITE.parent
 SKILLS = REPO / "skills"
 DOCS = SITE / "docs"
-SHARED = REPO / "sites" / "shared"
+ASSETS = SITE / "assets"
 
 REPO_SLUG = os.environ.get("GITHUB_REPOSITORY", "TychonautVII/skills-browser")
 BRANCH = os.environ.get("GITHUB_REF_NAME", "main")
@@ -116,7 +116,7 @@ def main():
             else:
                 write(dest, h1 or file.stem, fm, convert(body))
 
-    # The catalog page: the same markup the Starlight site renders, driven by the shared script.
+    # The catalog page: every skill as a card, filtered by assets/catalog.js.
     all_tags = sorted({t for s in skills for t in s["tags"]})
     e = html.escape
     items = "\n".join(
@@ -149,7 +149,7 @@ hide: [toc]
 
     for name, sub in (("catalog.js", "javascripts"), ("catalog.css", "stylesheets")):
         (DOCS / sub).mkdir(exist_ok=True)
-        shutil.copy2(SHARED / name, DOCS / sub / name)
+        shutil.copy2(ASSETS / name, DOCS / sub / name)
 
     print(f"Synced README and {len(skills)} skills into {DOCS.relative_to(SITE)}")
 

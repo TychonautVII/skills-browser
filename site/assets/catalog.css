@@ -1,10 +1,9 @@
-/* Catalog styles shared by both sites. Each value falls back from
-   Starlight's variables to Zensical's, then to a plain default. */
+/* Catalog styles. Colors come from Zensical's theme, so they follow light and dark mode. */
 .skill-catalog {
-  --cat-border: var(--sl-color-hairline, var(--md-default-fg-color--lightest, #ddd));
-  --cat-muted: var(--sl-color-gray-3, var(--md-default-fg-color--light, #666));
-  --cat-accent: var(--sl-color-accent, var(--md-accent-fg-color, #3366cc));
-  --cat-accent-text: var(--sl-color-text-invert, var(--md-accent-bg-color, #fff));
+  --cat-border: var(--md-default-fg-color--lightest, #ddd);
+  --cat-muted: var(--md-default-fg-color--light, #666);
+  --cat-accent: var(--md-accent-fg-color, #3366cc);
+  --cat-accent-text: var(--md-accent-bg-color, #fff);
 }
 .skill-catalog input[type="search"] {
   width: 100%;
@@ -60,7 +59,7 @@
 }
 .skill-catalog .skill-name {
   font-weight: 600;
-  font-family: var(--sl-font-mono, var(--md-code-font-family, monospace));
+  font-family: var(--md-code-font-family, monospace);
 }
 .skill-catalog .skill-desc {
   margin: 0.3em 0;

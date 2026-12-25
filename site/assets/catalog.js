@@ -1,5 +1,5 @@
 // Search and tag filter for the skills catalog page.
-// Plain JavaScript with no dependencies, shared by the Starlight and Zensical sites.
+// Plain JavaScript with no dependencies.
 // The page provides the markup: [data-skill-catalog] holding an <input type="search">,
 // tag buttons with data-tag, a [data-count] element, and items with data-tags and data-text.
 (function () {

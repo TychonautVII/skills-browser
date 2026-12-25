@@ -31,35 +31,22 @@ A collection of skills for coding and data agents. Each skill is a folder in [`s
 
 3. Write the instructions below it in plain markdown. Put longer reference material in other `.md` files in the same folder and link to them.
 
-Keep to plain markdown and GitHub-style callouts (`> [!NOTE]`), so the same files read well on GitHub, on both sites, and in Confluence.
+Keep to plain markdown and GitHub-style callouts (`> [!NOTE]`), so the same files read well on GitHub, on the site, and in Confluence.
 
 ## The browsable site
 
-The same markdown is published two ways, so you can compare them:
+**[Browse the skills site](https://tychonautvii.github.io/skills-browser/)**, or go straight to **[Browse skills](https://tychonautvii.github.io/skills-browser/skills/)** to search and filter by tag.
 
-- **[Starlight site](https://tychonautvii.github.io/skills-browser/starlight/)**: built with Astro Starlight, using Node. Source in [`sites/starlight`](sites/starlight/).
-- **[Zensical site](https://tychonautvii.github.io/skills-browser/zensical/)**: built with Zensical, the successor to Material for MkDocs, using Python. Source in [`sites/zensical`](sites/zensical/).
-
-To jump straight to the search and tag filters, open **Browse skills** on either site: [Starlight](https://tychonautvii.github.io/skills-browser/starlight/skills/) or [Zensical](https://tychonautvii.github.io/skills-browser/zensical/skills/).
-
-Each has a "Browse skills" page with a search box and tag filters, plus full-text search across every page. Both sites rebuild and publish to GitHub Pages on every push to `main`.
+The site is built with [Zensical](https://zensical.org/), the successor to Material for MkDocs, and lives in [`site/`](site/). It rebuilds and publishes to GitHub Pages on every push to `main`.
 
 ### Building locally
 
-Starlight, with Node 22 or later:
+With Python 3.10 or later:
 
 ```sh
-cd sites/starlight
-npm ci
-npm run dev      # or: npm run build
-```
-
-Zensical, with Python 3.10 or later:
-
-```sh
-cd sites/zensical
+cd site
 pip install -r requirements.txt
 python sync.py && zensical serve     # or: zensical build
 ```
 
-Each site has a small sync script that copies this README and the skills into the site's own content folder before it builds. The copies are ignored by git, so the files in `skills/` stay the only source.
+`sync.py` copies this README and the skills into `site/docs/` before each build, and makes the Browse skills page from each skill's frontmatter. The copies are ignored by git, so the files in `skills/` stay the only source. It uses Python's standard library only, so Zensical is the one dependency.
