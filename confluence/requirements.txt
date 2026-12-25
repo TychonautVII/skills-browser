@@ -1,1 +1,2 @@
-markdown-to-confluence==0.6.7
+# The Confluence publisher and importer, from its own private repo. Change the tag to upgrade.
+skills-confluence @ git+https://github.com/TychonautVII/skills-confluence-sync@v0.1.0

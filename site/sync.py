@@ -1,5 +1,4 @@
-"""Copy the repo's README and skills into a build folder: Zensical's docs/ by default,
-or a folder for md2conf to publish to Confluence with `--confluence DIR`.
+"""Copy the repo's README and skills into Zensical's docs/ folder.
 
 The markdown files stay where they are in the repo; this only makes build copies.
 No dependencies: Python's standard library only.
@@ -10,6 +9,8 @@ What happens to the files in a skill folder:
 - Everything else (scripts, templates, data files) stays in the repo, and links
   to it point to the file on GitHub.
 - Links to anything outside skills/, other than the README, also point to GitHub.
+
+Publishing to Confluence is done by the skills-confluence package; see confluence/README.md.
 """
 
 import argparse
@@ -34,8 +35,6 @@ FRONTMATTER = re.compile(r"^---\r?\n(.*?)\r?\n---\r?\n?", re.S)
 FENCE = re.compile(r"^\s*(```|~~~)")
 CALLOUT = re.compile(r"^>\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$", re.I)
 STATUS = re.compile(r"!\[([^\]]+)\]\[STATUS-(GRAY|PURPLE|BLUE|RED|YELLOW|GREEN)\]", re.I)
-HEADER_FILE = REPO / "confluence" / "header.md"
-PAGES_URL = os.environ.get("PAGES_URL") or "https://{}.github.io/{}/".format(*REPO_SLUG.lower().split("/", 1))
 LINK = re.compile(r"(\]\()([^)\s]+)(\))")
 IMAGES = {".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp"}
 FILE_FOLDERS = {"scripts", "assets"}
@@ -73,21 +72,10 @@ def tags_of(fm):
     return [t.strip() for t in metadata_of(fm).get("tags", "").split(",") if t.strip()]
 
 
-def lift(fm, confluence):
-    """Copy the metadata values the tools need to the top level of the build copy:
-    tags for Zensical's tags pages and Confluence labels, and on Confluence also
-    page width and image alignment, in the form md2conf reads."""
-    meta, add = metadata_of(fm), []
+def lift(fm):
+    """Copy the tags to the top level of the build copy, for Zensical's tags pages."""
     tags = tags_of(fm)
-    if tags and not re.search(r"^tags:", fm, re.M):
-        add.append("tags: " + json.dumps(tags))
-    if confluence:
-        width = meta.get("confluence-width")
-        if width and not re.search(r"^properties:", fm, re.M):
-            add.append(f"properties:\n  content-appearance-published: {json.dumps(width)}")
-        align = meta.get("confluence-alignment")
-        if align and not re.search(r"^alignment:", fm, re.M):
-            add.append(f"alignment: {json.dumps(align)}")
+    add = ["tags: " + json.dumps(tags)] if tags and not re.search(r"^tags:", fm, re.M) else []
     return "\n".join([fm, *add]) if fm else "\n".join(add)
 
 
@@ -109,19 +97,18 @@ def is_page(rel):
 
 
 def is_copied(rel):
-    """A repo path under skills/<skill>/ that's copied into the build: pages and images."""
+    """A repo path under skills/<skill>/ that's copied into the site: pages and images."""
     return is_page(rel) or rel.suffix.lower() in IMAGES
 
 
-def build_path(rel, confluence):
+def build_path(rel):
     """Where a repo file lands in the build folder."""
-    index = "README.md" if confluence else "index.md"
     if rel == Path("README.md") or rel.name == "SKILL.md":
-        return rel.with_name(index)
+        return rel.with_name("index.md")
     return rel
 
 
-def resolve(source, href, confluence):
+def resolve(source, href):
     """Rewrite one relative link from repo file `source` to work in the build."""
     if re.match(r"^([a-z][a-z0-9+.-]*:|/|#)", href, re.I):
         return href
@@ -136,14 +123,14 @@ def resolve(source, href, confluence):
         return href
     skill_file = len(rel.parts) > 2 and rel.parts[0] == "skills" and (SKILLS / rel.parts[1] / "SKILL.md").is_file()
     if rel == Path("README.md") or (skill_file and target.is_file() and is_copied(rel)):
-        dest = build_path(rel, confluence)
-    elif rel == Path("skills") and not confluence:
+        dest = build_path(rel)
+    elif rel == Path("skills"):
         dest = Path("skills/index.md")  # the Browse skills page
     elif len(rel.parts) == 2 and rel.parts[0] == "skills" and (target / "SKILL.md").is_file():
-        dest = build_path(rel / "SKILL.md", confluence)  # a skill's folder -> its page
+        dest = build_path(rel / "SKILL.md")  # a skill's folder -> its page
     else:
         return github_url(rel) + frag
-    here = build_path(source.relative_to(REPO), confluence).parent
+    here = build_path(source.relative_to(REPO)).parent
     return Path(os.path.relpath(dest, here)).as_posix() + frag
 
 
@@ -152,8 +139,7 @@ LIST_ITEM = re.compile(r"^( *)([-*+]|\d+[.)])( +)\S")
 
 def normalize_lists(lines):
     """Indent nested lists by 4 spaces per level. GitHub nests a list under an item
-    indented 2 or 3 spaces, but Python-Markdown, which both Zensical and md2conf use,
-    needs 4, and otherwise flattens the nested items into the line above."""
+    indented 2 or 3 spaces, but Python-Markdown, which Zensical uses, needs 4, and otherwise flattens the nested items into the line above."""
     out, stack, fence_shift = [], [], None  # stack: (indent, content column) per open item
     for line in lines:
         indent = len(line) - len(line.lstrip(" "))
@@ -186,16 +172,15 @@ def normalize_lists(lines):
     return out
 
 
-def convert(body, source, confluence=False):
-    """Rewrite links. On the site, also turn GitHub callouts into Zensical admonitions,
-    status labels into badges, and leave out ```csf blocks, which only Confluence can show.
-    md2conf reads all three itself, so Confluence copies keep them as written."""
+def convert(body, source):
+    """Rewrite links, turn GitHub callouts into Zensical admonitions and status labels
+    into badges, and leave out ```csf blocks, which only Confluence can show."""
     out, in_fence, skip, lines, i = [], False, False, normalize_lists(body.split("\n")), 0
     while i < len(lines):
         line = lines[i]
         if FENCE.match(line):
             in_fence = not in_fence
-            if in_fence and not confluence and re.match(r"^\s*(```|~~~)\s*csf\s*$", line):
+            if in_fence and re.match(r"^\s*(```|~~~)\s*csf\s*$", line):
                 skip = True
             if skip:
                 if not in_fence:
@@ -205,7 +190,7 @@ def convert(body, source, confluence=False):
         if skip:
             i += 1
             continue
-        m = None if in_fence or confluence else CALLOUT.match(line)
+        m = None if in_fence else CALLOUT.match(line)
         if m:
             out.append(f"!!! {ADMONITIONS[m.group(1).upper()]}")
             out.append("")
@@ -216,39 +201,10 @@ def convert(body, source, confluence=False):
         elif in_fence:
             out.append(line)
         else:
-            if not confluence:
-                line = STATUS.sub(lambda m: f'<span class="status status-{m.group(2).lower()}">{html.escape(m.group(1))}</span>', line)
-            out.append(LINK.sub(lambda m: m.group(1) + resolve(source, m.group(2), confluence) + m.group(3), line))
+            line = STATUS.sub(lambda m: f'<span class="status status-{m.group(2).lower()}">{html.escape(m.group(1))}</span>', line)
+            out.append(LINK.sub(lambda m: m.group(1) + resolve(source, m.group(2)) + m.group(3), line))
         i += 1
     return "\n".join(out)
-
-
-def stage(text, source):
-    """One page's Confluence copy: links rewritten, metadata lifted, header added."""
-    fm, body = split(text)
-    body = convert(body, source, True)
-    fm = lift(fm, confluence=True)
-    return add_header(f"---\n{fm}\n---\n\n{body}" if fm else body, source)
-
-
-def add_header(text, source):
-    """Put confluence/header.md under the page's first heading, filling in its placeholders."""
-    if not HEADER_FILE.is_file() or not HEADER_FILE.read_text(encoding="utf-8").strip():
-        return text
-    rel = source.relative_to(REPO).as_posix()
-    header = HEADER_FILE.read_text(encoding="utf-8").strip()
-    for key, value in {
-        "{path}": rel,
-        "{source_url}": f"{REPO_URL}/blob/{BRANCH}/{rel}",
-        "{edit_url}": f"{REPO_URL}/edit/{BRANCH}/{rel}",
-        "{repo_url}": REPO_URL,
-        "{site_url}": PAGES_URL,
-    }.items():
-        header = header.replace(key, value)
-    fm, body = split(text)
-    m = re.match(r"(\s*#\s+.+\n)", body)
-    body = f"{m.group(1)}\n{header}\n\n{body[m.end():].lstrip()}" if m else f"{header}\n\n{body}"
-    return f"---\n{fm}\n---\n\n{body}" if fm else body
 
 
 def skill_files(folder):
@@ -256,41 +212,15 @@ def skill_files(folder):
     return [f for f in sorted(folder.rglob("*")) if f.is_file() and is_copied(f.relative_to(REPO))]
 
 
-def confluence(out):
-    """Stage plain markdown for md2conf: README.md at the top, one README.md per skill."""
-    shutil.rmtree(out, ignore_errors=True)
-    out.mkdir(parents=True)
-    source = REPO / "README.md"
-    (out / "README.md").write_text(stage(source.read_text(encoding="utf-8"), source), encoding="utf-8")
-    count = 0
-    for folder in sorted(p for p in SKILLS.iterdir() if (p / "SKILL.md").is_file()):
-        count += 1
-        for file in skill_files(folder):
-            rel = file.relative_to(REPO)
-            dest = out / build_path(rel, True)
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            if file.suffix == ".md":
-                dest.write_text(stage(file.read_text(encoding="utf-8"), file), encoding="utf-8")
-            else:
-                shutil.copy2(file, dest)
-    print(f"Staged README and {count} skills in {out}")
-
-
 def write(dest, title, fm, body):
     dest.parent.mkdir(parents=True, exist_ok=True)
-    fm = lift(fm, confluence=False)
+    fm = lift(fm)
     head = fm if re.search(r"^title:", fm, re.M) else f'title: "{title}"' + (f"\n{fm}" if fm else "")
     dest.write_text(f"---\n{head}\n---\n\n{body}", encoding="utf-8")
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--confluence", metavar="DIR", type=Path,
-                        help="stage plain markdown for md2conf in DIR instead of building docs/")
-    args = parser.parse_args()
-    if args.confluence:
-        return confluence(args.confluence.resolve())
-
+    argparse.ArgumentParser(description=__doc__.split("\n\n")[0]).parse_args()
     shutil.rmtree(DOCS, ignore_errors=True)
     DOCS.mkdir(parents=True)
 
@@ -304,7 +234,7 @@ def main():
     for folder in sorted(p for p in SKILLS.iterdir() if (p / "SKILL.md").is_file()):
         for file in skill_files(folder):
             rel = file.relative_to(folder)
-            dest = DOCS / build_path(file.relative_to(REPO), False)
+            dest = DOCS / build_path(file.relative_to(REPO))
             if file.suffix != ".md":
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(file, dest)

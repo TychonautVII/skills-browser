@@ -1,6 +1,6 @@
 # Confluence pages: header and styling
 
-The skills are published to Confluence Cloud by [md2conf](https://github.com/hunyadi/md2conf). This page covers the header that goes on every page, and the styling you can add to a single page from its markdown.
+The skills are published to Confluence Cloud by [skills-confluence](https://github.com/TychonautVII/skills-confluence-sync), which uses [md2conf](https://github.com/hunyadi/md2conf). This page covers the header that goes on every page, and the styling you can add to a single page from its markdown.
 
 ## The header on every page
 
@@ -109,7 +109,7 @@ metadata:
 ---
 ```
 
-To set the width for every page instead, make a YAML file with the line `content-appearance-published: full-width` and add `--global-properties that-file.yaml` to the md2conf commands in the workflow. A page's own setting wins over the shared file.
+To set the width for every page instead, make a YAML file with the line `content-appearance-published: full-width` and add `--md2conf-args "--global-properties that-file.yaml"` to the `skills-confluence` commands in the workflow. A page's own setting wins over the shared file.
 
 ### Fonts
 
@@ -121,10 +121,7 @@ Every push runs the Confluence conversion as a check, and it fails if a page can
 
 ```sh
 pip install -r confluence/requirements.txt
-python site/sync.py --confluence confluence/build
-cd confluence/build
-python -m md2conf . --local --skip-update --skip-title-heading --heading-anchors --no-generated-by \
-  --domain example.atlassian.net --space CHECK
+skills-confluence check --build confluence/build
 ```
 
-That writes a `.csf` file next to each page, in the format Confluence stores.
+That writes a `.csf` file next to each page in `confluence/build`, in the format Confluence stores.

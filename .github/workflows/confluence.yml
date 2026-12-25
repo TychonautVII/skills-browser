@@ -1,12 +1,13 @@
-# Publishes README.md and skills/ to Confluence Cloud with md2conf.
-# Every run checks that the markdown converts. Publishing happens only once the
-# repository has the Confluence settings described in the README.
+# Publishes README.md and skills/ to Confluence Cloud with the skills-confluence
+# package, from its private repo. Every run checks that the markdown converts.
+# Publishing happens only once the repository has the Confluence settings
+# described in the README.
 name: Publish to Confluence
 
 on:
   push:
     branches: [main]
-    paths: [README.md, "skills/**", site/sync.py, "confluence/**", .github/workflows/confluence.yml]
+    paths: [README.md, "skills/**", "confluence/**", .github/workflows/confluence.yml]
   workflow_dispatch:
 
 permissions:
@@ -20,6 +21,7 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     env:
+      CONFLUENCE_SYNC_TOKEN: ${{ secrets.CONFLUENCE_SYNC_TOKEN }}
       CONFLUENCE_DOMAIN: ${{ vars.CONFLUENCE_DOMAIN }}
       CONFLUENCE_SPACE_KEY: ${{ vars.CONFLUENCE_SPACE_KEY }}
       CONFLUENCE_USER_NAME: ${{ vars.CONFLUENCE_USER_NAME }}
@@ -27,37 +29,34 @@ jobs:
       CONFLUENCE_API_URL: ${{ vars.CONFLUENCE_API_URL }}
       CONFLUENCE_API_KEY: ${{ secrets.CONFLUENCE_API_KEY }}
     steps:
+      - name: Say why nothing ran
+        if: env.CONFLUENCE_SYNC_TOKEN == ''
+        run: echo "::warning::Skipped. Add the CONFLUENCE_SYNC_TOKEN secret described in the README, so this workflow can install skills-confluence."
+
       - uses: actions/checkout@v7
+        if: env.CONFLUENCE_SYNC_TOKEN != ''
 
       - uses: actions/setup-python@v7
+        if: env.CONFLUENCE_SYNC_TOKEN != ''
         with:
           python-version: "3.13"
-          cache: pip
-          cache-dependency-path: confluence/requirements.txt
 
-      - name: Stage the pages
+      - name: Install skills-confluence
+        if: env.CONFLUENCE_SYNC_TOKEN != ''
         run: |
+          # The package's repo is private: let git read it with the token.
+          git config --global url."https://x-access-token:${CONFLUENCE_SYNC_TOKEN}@github.com/TychonautVII/".insteadOf "https://github.com/TychonautVII/"
           pip install -r confluence/requirements.txt
-          python site/sync.py --confluence confluence/build
 
       - name: Check that every page converts
-        working-directory: confluence/build
-        run: >
-          python -m md2conf . --local --skip-update --skip-title-heading --no-generated-by
-          --heading-anchors --domain example.atlassian.net --space CHECK
+        if: env.CONFLUENCE_SYNC_TOKEN != ''
+        run: skills-confluence check
 
       - name: Publish
-        if: env.CONFLUENCE_API_KEY != '' && env.CONFLUENCE_DOMAIN != '' && env.CONFLUENCE_SPACE_KEY != ''
-        run: |
-          # The check above wrote local copies; start from a clean stage.
-          python site/sync.py --confluence confluence/build
-          cd confluence/build
-          root=()
-          if [ -n "$CONFLUENCE_ROOT_PAGE" ]; then root=(--root-page "$CONFLUENCE_ROOT_PAGE"); fi
-          # The header from confluence/header.md replaces md2conf's own "generated" notice.
-          python -m md2conf . "${root[@]}" --skip-update --skip-title-heading --heading-anchors \
-            --no-generated-by --version-message "Published from ${{ github.sha }}"
+        if: env.CONFLUENCE_SYNC_TOKEN != '' && env.CONFLUENCE_API_KEY != '' && env.CONFLUENCE_DOMAIN != '' && env.CONFLUENCE_SPACE_KEY != ''
+        # The header from confluence/header.md replaces md2conf's own "generated" notice.
+        run: skills-confluence publish
 
       - name: Say why nothing was published
-        if: env.CONFLUENCE_API_KEY == '' || env.CONFLUENCE_DOMAIN == '' || env.CONFLUENCE_SPACE_KEY == ''
+        if: env.CONFLUENCE_SYNC_TOKEN != '' && (env.CONFLUENCE_API_KEY == '' || env.CONFLUENCE_DOMAIN == '' || env.CONFLUENCE_SPACE_KEY == '')
         run: echo "::notice::Skipped publishing. Add the Confluence settings listed in the README to turn it on."
