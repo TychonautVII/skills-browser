@@ -116,11 +116,50 @@ def resolve(source, href, confluence):
     return Path(os.path.relpath(dest, here)).as_posix() + frag
 
 
+LIST_ITEM = re.compile(r"^( *)([-*+]|\d+[.)])( +)\S")
+
+
+def normalize_lists(lines):
+    """Indent nested lists by 4 spaces per level. GitHub nests a list under an item
+    indented 2 or 3 spaces, but Python-Markdown, which both Zensical and md2conf use,
+    needs 4, and otherwise flattens the nested items into the line above."""
+    out, stack, fence_shift = [], [], None  # stack: (indent, content column) per open item
+    for line in lines:
+        indent = len(line) - len(line.lstrip(" "))
+        if fence_shift is not None:  # inside a fenced block: move it with its list item
+            if FENCE.match(line):
+                fence_shift, shift = None, fence_shift
+            else:
+                shift = fence_shift
+            out.append(" " * max(indent + shift, 0) + line.lstrip(" ") if line.strip() else line)
+            continue
+        if not line.strip():
+            out.append(line)
+            continue
+        while stack and indent < stack[-1][1]:
+            item_indent, _ = stack[-1]
+            if LIST_ITEM.match(line) and indent > item_indent:
+                break  # a nested item that sits short of its parent's text
+            stack.pop()
+        m = LIST_ITEM.match(line)
+        if m:
+            new = 4 * len(stack)
+            stack.append((indent, indent + len(m.group(2)) + len(m.group(3))))
+        elif stack:
+            new = 4 * len(stack) + (indent - stack[-1][1])
+        else:
+            new = indent
+        if FENCE.match(line):
+            fence_shift = new - indent
+        out.append(" " * new + line.lstrip(" "))
+    return out
+
+
 def convert(body, source, confluence=False):
     """Rewrite links. On the site, also turn GitHub callouts into Zensical admonitions,
     status labels into badges, and leave out ```csf blocks, which only Confluence can show.
     md2conf reads all three itself, so Confluence copies keep them as written."""
-    out, in_fence, skip, lines, i = [], False, False, body.split("\n"), 0
+    out, in_fence, skip, lines, i = [], False, False, normalize_lists(body.split("\n")), 0
     while i < len(lines):
         line = lines[i]
         if FENCE.match(line):
