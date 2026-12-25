@@ -1,3 +1,4 @@
-# The Confluence publisher and importer, from its own private repo, pinned to the
-# commit of version 0.1.0. Change the commit (or use a tag, like @v0.1.0) to upgrade.
-skills-confluence @ git+https://github.com/TychonautVII/skills-confluence-sync@f3c6fe2513df7e614ff2ac6ded5e2b5336970222
+# The Confluence publisher and importer, from its own private repo, pinned to a release.
+# To upgrade, change the tag to a newer one from
+# https://github.com/TychonautVII/skills-confluence-sync/releases
+skills-confluence @ git+https://github.com/TychonautVII/skills-confluence-sync@v0.1.0
