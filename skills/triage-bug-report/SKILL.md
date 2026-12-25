@@ -1,0 +1,20 @@
+---
+name: triage-bug-report
+description: Triage a new bug report by reproducing it, finding the likely cause, and labeling its severity and owner.
+tags: [support, debugging]
+---
+
+# Triage a bug report
+
+Use this skill when a new bug report comes in and nobody has looked at it yet.
+
+## Steps
+
+1. Restate the report as expected behavior and actual behavior.
+2. Try to reproduce it with the smallest set of steps.
+3. Search recent changes for a likely cause.
+4. Label severity:
+   - **High:** data loss, security, or many users blocked.
+   - **Medium:** a feature is broken, with a workaround.
+   - **Low:** cosmetic or rare.
+5. Suggest an owner based on who last changed the code involved.

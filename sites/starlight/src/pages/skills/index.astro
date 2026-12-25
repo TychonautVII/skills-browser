@@ -1,0 +1,34 @@
+---
+// The catalog page: every skill as a card, with a search box and tag filters.
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { getCollection } from 'astro:content';
+
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const skills = (await getCollection('docs', (e) => Boolean(e.data.name)))
+  .sort((a, b) => a.data.title.localeCompare(b.data.title));
+const tags = [...new Set(skills.flatMap((s) => s.data.tags))].sort();
+const searchText = (s) => [s.data.title, s.data.description ?? '', ...s.data.tags].join(' ').toLowerCase();
+---
+<StarlightPage frontmatter={{ title: 'Browse skills', description: 'Search and filter every skill in this repository.', tableOfContents: false }}>
+  <link rel="stylesheet" href={`${base}catalog.css`} />
+  <div class="skill-catalog" data-skill-catalog>
+    <input type="search" placeholder="Filter by name, description or tag" aria-label="Filter skills" />
+    <div class="tag-filters" role="group" aria-label="Tags">
+      {tags.map((t) => <button type="button" data-tag={t} aria-pressed="false">{t}</button>)}
+    </div>
+    <div class="catalog-meta">
+      <span data-count aria-live="polite"></span>
+      <button type="button" data-clear hidden>Clear filters</button>
+    </div>
+    <ul class="skill-list">
+      {skills.map((s) => (
+        <li data-tags={s.data.tags.join(' ')} data-text={searchText(s)}>
+          <a class="skill-name" href={`${base}${s.id}/`}>{s.data.title}</a>
+          <p class="skill-desc">{s.data.description}</p>
+          <span class="skill-tags">{s.data.tags.join(' · ')}</span>
+        </li>
+      ))}
+    </ul>
+  </div>
+  <script is:inline src={`${base}catalog.js`}></script>
+</StarlightPage>
