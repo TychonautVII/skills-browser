@@ -1,4 +1,4 @@
 # The Confluence publisher and importer, from its own private repo, pinned to a release.
 # To upgrade, change the tag to a newer one from
-# https://github.com/TychonautVII/skills-confluence-sync/releases
-skills-confluence @ git+https://github.com/TychonautVII/skills-confluence-sync@v0.1.0
+# https://github.com/TychonautVII/confluence-sync/releases
+confluence-sync @ git+https://github.com/TychonautVII/confluence-sync@v0.2.0

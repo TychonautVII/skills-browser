@@ -1,0 +1,32 @@
+# Settings for confluence-sync: which files become Confluence pages, and how
+# imported pages are written. See the confluence-sync docs for every setting.
+# Paths are relative to this file.
+
+# Publish this README and the skills folder, from the repo's root.
+root = ".."
+include = ["README.md", "skills/**"]
+
+# A skill's SKILL.md is its folder's page.
+index_files = ["SKILL.md"]
+
+# Markdown in a skill's scripts/ and assets/ stays out; links to it go to GitHub.
+not_pages = ["skills/*/scripts/**", "skills/*/assets/**"]
+
+# Goes under every page's title. See confluence/README.md.
+header = "header.md"
+
+# Skills keep tags, page width and image alignment under metadata:, because the
+# skills spec allows only a few top-level keys.
+frontmatter_section = "metadata"
+
+[github]
+repo = "TychonautVII/skills-browser"
+
+# `confluence-sync -c confluence/sync.toml import PAGE --out skills/` writes each
+# page you name as skills/<name>/SKILL.md, and its child pages as pages inside it.
+[import]
+top_file = "SKILL.md"
+section = "metadata"
+fields = {}
+top_fields = { name = "{slug}", description = "{first_paragraph}" }
+reserved_folders = ["scripts", "assets"]

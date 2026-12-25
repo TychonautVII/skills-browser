@@ -1,7 +1,7 @@
-# Publishes README.md and skills/ to Confluence Cloud with the skills-confluence
-# package, from its private repo. Every run checks that the markdown converts.
-# Publishing happens only once the repository has the Confluence settings
-# described in the README.
+# Publishes README.md and skills/ to Confluence Cloud with confluence-sync, from
+# its private repo. confluence/sync.toml says which files are pages. Every run
+# checks that the markdown converts. Publishing happens only once the repository
+# has the Confluence settings described in the README.
 name: Publish to Confluence
 
 on:
@@ -31,7 +31,7 @@ jobs:
     steps:
       - name: Say why nothing ran
         if: env.CONFLUENCE_SYNC_TOKEN == ''
-        run: echo "::warning::Skipped. Add the CONFLUENCE_SYNC_TOKEN secret described in the README, so this workflow can install skills-confluence."
+        run: echo "::warning::Skipped. Add the CONFLUENCE_SYNC_TOKEN secret described in the README, so this workflow can install confluence-sync."
 
       - uses: actions/checkout@v7
         if: env.CONFLUENCE_SYNC_TOKEN != ''
@@ -41,7 +41,7 @@ jobs:
         with:
           python-version: "3.13"
 
-      - name: Install skills-confluence
+      - name: Install confluence-sync
         if: env.CONFLUENCE_SYNC_TOKEN != ''
         run: |
           # The package's repo is private: let git read it with the token.
@@ -50,12 +50,12 @@ jobs:
 
       - name: Check that every page converts
         if: env.CONFLUENCE_SYNC_TOKEN != ''
-        run: skills-confluence check
+        run: confluence-sync -c confluence/sync.toml check
 
       - name: Publish
         if: env.CONFLUENCE_SYNC_TOKEN != '' && env.CONFLUENCE_API_KEY != '' && env.CONFLUENCE_DOMAIN != '' && env.CONFLUENCE_SPACE_KEY != ''
         # The header from confluence/header.md replaces md2conf's own "generated" notice.
-        run: skills-confluence publish
+        run: confluence-sync -c confluence/sync.toml publish
 
       - name: Say why nothing was published
         if: env.CONFLUENCE_SYNC_TOKEN != '' && (env.CONFLUENCE_API_KEY == '' || env.CONFLUENCE_DOMAIN == '' || env.CONFLUENCE_SPACE_KEY == '')
