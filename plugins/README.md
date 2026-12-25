@@ -26,7 +26,7 @@ From GitHub, once a plugin is on `main`:
 | Copilot CLI | `copilot plugin marketplace add TychonautVII/skills-browser` | `copilot plugin install skills-browser-smoke-test@skills-browser` |
 | Codex CLI | `codex plugin marketplace add TychonautVII/skills-browser` | `codex plugin add skills-browser-smoke-test@skills-browser` |
 
-To try a branch or your own changes, give the path to your clone instead of `TychonautVII/skills-browser`. In ChatGPT's Codex for a whole workspace, an admin imports the repo under **Admin > Plugins > Import marketplace** instead.
+To try a branch, add `#branch-name` to the repo for Claude Code and Copilot, like `TychonautVII/skills-browser#test-plugin`, and `@branch-name` for Codex. To try your own changes, give the path to your clone instead. In ChatGPT's Codex for a whole workspace, an admin imports the repo under **Admin > Plugins > Import marketplace** instead.
 
 ## Testing
 
@@ -62,7 +62,7 @@ The reply should be exactly `skills-browser plugin smoke test: OK`. In Claude Co
 
 Tested on 2026-12-25 with Claude Code 2.1.358, Copilot CLI 1.0.129 and Codex CLI 0.180.0:
 
-- All three added the marketplace from a local folder and installed the plugin without signing in.
+- All three added the marketplace from a local folder and from this GitHub repo's branch, and installed the plugin, without signing in.
 - Copilot and Codex loaded the plugin even with only Claude's `.claude-plugin/plugin.json`. We keep the root `plugin.json` too, because Copilot reads it first and it's the vendor-neutral format.
 - From a local marketplace, Claude Code and Copilot read the plugin in place, so edits show up in the next session. Codex copies it into its own cache on install, so reinstall it after an edit.
 - Codex names plugin skills `<plugin>:<skill>`, so this one is `skills-browser-smoke-test:plugin-smoke-test` there.
