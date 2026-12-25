@@ -32,6 +32,9 @@ REPO_URL = f"https://github.com/{REPO_SLUG}"
 FRONTMATTER = re.compile(r"^---\r?\n(.*?)\r?\n---\r?\n?", re.S)
 FENCE = re.compile(r"^\s*(```|~~~)")
 CALLOUT = re.compile(r"^>\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$", re.I)
+STATUS = re.compile(r"!\[([^\]]+)\]\[STATUS-(GRAY|PURPLE|BLUE|RED|YELLOW|GREEN)\]", re.I)
+HEADER_FILE = REPO / "confluence" / "header.md"
+PAGES_URL = os.environ.get("PAGES_URL") or "https://{}.github.io/{}/".format(*REPO_SLUG.lower().split("/", 1))
 LINK = re.compile(r"(\]\()([^)\s]+)(\))")
 IMAGES = {".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp"}
 FILE_FOLDERS = {"scripts", "assets"}
@@ -114,13 +117,24 @@ def resolve(source, href, confluence):
 
 
 def convert(body, source, confluence=False):
-    """Rewrite links, and on the site turn GitHub callouts into Zensical admonitions.
-    md2conf reads GitHub callouts itself, so Confluence copies keep them."""
-    out, in_fence, lines, i = [], False, body.split("\n"), 0
+    """Rewrite links. On the site, also turn GitHub callouts into Zensical admonitions,
+    status labels into badges, and leave out ```csf blocks, which only Confluence can show.
+    md2conf reads all three itself, so Confluence copies keep them as written."""
+    out, in_fence, skip, lines, i = [], False, False, body.split("\n"), 0
     while i < len(lines):
         line = lines[i]
         if FENCE.match(line):
             in_fence = not in_fence
+            if in_fence and not confluence and re.match(r"^\s*(```|~~~)\s*csf\s*$", line):
+                skip = True
+            if skip:
+                if not in_fence:
+                    skip = False
+                i += 1
+                continue
+        if skip:
+            i += 1
+            continue
         m = None if in_fence or confluence else CALLOUT.match(line)
         if m:
             out.append(f"!!! {ADMONITIONS[m.group(1).upper()]}")
@@ -132,9 +146,31 @@ def convert(body, source, confluence=False):
         elif in_fence:
             out.append(line)
         else:
+            if not confluence:
+                line = STATUS.sub(lambda m: f'<span class="status status-{m.group(2).lower()}">{html.escape(m.group(1))}</span>', line)
             out.append(LINK.sub(lambda m: m.group(1) + resolve(source, m.group(2), confluence) + m.group(3), line))
         i += 1
     return "\n".join(out)
+
+
+def add_header(text, source):
+    """Put confluence/header.md under the page's first heading, filling in its placeholders."""
+    if not HEADER_FILE.is_file() or not HEADER_FILE.read_text(encoding="utf-8").strip():
+        return text
+    rel = source.relative_to(REPO).as_posix()
+    header = HEADER_FILE.read_text(encoding="utf-8").strip()
+    for key, value in {
+        "{path}": rel,
+        "{source_url}": f"{REPO_URL}/blob/{BRANCH}/{rel}",
+        "{edit_url}": f"{REPO_URL}/edit/{BRANCH}/{rel}",
+        "{repo_url}": REPO_URL,
+        "{site_url}": PAGES_URL,
+    }.items():
+        header = header.replace(key, value)
+    fm, body = split(text)
+    m = re.match(r"(\s*#\s+.+\n)", body)
+    body = f"{m.group(1)}\n{header}\n\n{body[m.end():].lstrip()}" if m else f"{header}\n\n{body}"
+    return f"---\n{fm}\n---\n\n{body}" if fm else body
 
 
 def skill_files(folder):
@@ -147,7 +183,7 @@ def confluence(out):
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
     source = REPO / "README.md"
-    (out / "README.md").write_text(convert(source.read_text(encoding="utf-8"), source, True), encoding="utf-8")
+    (out / "README.md").write_text(add_header(convert(source.read_text(encoding="utf-8"), source, True), source), encoding="utf-8")
     count = 0
     for folder in sorted(p for p in SKILLS.iterdir() if (p / "SKILL.md").is_file()):
         count += 1
@@ -156,7 +192,7 @@ def confluence(out):
             dest = out / build_path(rel, True)
             dest.parent.mkdir(parents=True, exist_ok=True)
             if file.suffix == ".md":
-                dest.write_text(convert(file.read_text(encoding="utf-8"), file, True), encoding="utf-8")
+                dest.write_text(add_header(convert(file.read_text(encoding="utf-8"), file, True), file), encoding="utf-8")
             else:
                 shutil.copy2(file, dest)
     print(f"Staged README and {count} skills in {out}")

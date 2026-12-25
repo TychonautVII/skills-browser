@@ -1,4 +1,4 @@
-/* Catalog styles. Colors come from Zensical's theme, so they follow light and dark mode. */
+/* Site styles: the catalog and status labels. Colors come from Zensical's theme, so they follow light and dark mode. */
 .skill-catalog {
   --cat-border: var(--md-default-fg-color--lightest, #ddd);
   --cat-muted: var(--md-default-fg-color--light, #666);
@@ -68,3 +68,21 @@
   color: var(--cat-muted);
   font-size: 0.85em;
 }
+
+/* Status labels, written as ![Label][STATUS-GREEN] in a skill. Confluence shows them as status lozenges. */
+.status {
+  display: inline-block;
+  padding: 0 0.45em;
+  border-radius: 0.25em;
+  font-size: 0.75em;
+  font-weight: 700;
+  text-transform: uppercase;
+  vertical-align: middle;
+  color: #172b4d;
+  background: #dfe1e6;
+}
+.status-purple { background: #eae6ff; color: #403294; }
+.status-blue { background: #deebff; color: #0747a6; }
+.status-red { background: #ffebe6; color: #bf2600; }
+.status-yellow { background: #fff0b3; color: #172b4d; }
+.status-green { background: #e3fcef; color: #006644; }

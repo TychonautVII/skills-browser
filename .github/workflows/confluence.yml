@@ -43,7 +43,7 @@ jobs:
       - name: Check that every page converts
         working-directory: confluence/build
         run: >
-          python -m md2conf . --local --skip-update --skip-title-heading
+          python -m md2conf . --local --skip-update --skip-title-heading --no-generated-by
           --heading-anchors --domain example.atlassian.net --space CHECK
 
       - name: Publish
@@ -54,9 +54,9 @@ jobs:
           cd confluence/build
           root=()
           if [ -n "$CONFLUENCE_ROOT_PAGE" ]; then root=(--root-page "$CONFLUENCE_ROOT_PAGE"); fi
+          # The header from confluence/header.md replaces md2conf's own "generated" notice.
           python -m md2conf . "${root[@]}" --skip-update --skip-title-heading --heading-anchors \
-            --generated-by "This page is published from [GitHub](${{ github.server_url }}/${{ github.repository }}). Edit it there, because changes made here are overwritten." \
-            --version-message "Published from ${{ github.sha }}"
+            --no-generated-by --version-message "Published from ${{ github.sha }}"
 
       - name: Say why nothing was published
         if: env.CONFLUENCE_API_KEY == '' || env.CONFLUENCE_DOMAIN == '' || env.CONFLUENCE_SPACE_KEY == ''

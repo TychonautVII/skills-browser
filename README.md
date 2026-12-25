@@ -77,6 +77,8 @@ Every push checks that the pages convert. Nothing is published until you add the
 
 Then run **Publish to Confluence** from the Actions tab, or push a change to `skills/`.
 
+Each page starts with a short header that says it's published from GitHub. To change that header, or to add colors and other styling to a page, see [Confluence pages: header and styling](confluence/README.md).
+
 > [!WARNING]
 > md2conf matches pages by title, and it overwrites a page whose title matches. Publish into a space or under a parent page set aside for these skills, and keep skill titles unique there.
 
@@ -86,6 +88,6 @@ To try it from your own computer, with the same settings as environment variable
 pip install -r confluence/requirements.txt
 python site/sync.py --confluence confluence/build
 cd confluence/build
-python -m md2conf . --skip-update --skip-title-heading --heading-anchors
+python -m md2conf . --skip-update --skip-title-heading --heading-anchors --no-generated-by
 ```
 
