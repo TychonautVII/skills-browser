@@ -1,4 +1,5 @@
-# The Confluence publisher and importer, from its own private repo, pinned to a release.
-# To upgrade, change the tag to a newer one from
-# https://github.com/TychonautVII/confluence-sync/releases
-confluence-sync @ git+https://github.com/TychonautVII/confluence-sync@v0.2.0
+# For running confluence-sync on your own computer. The workflow uses the
+# confluence-sync action instead, at the same version.
+# To upgrade, change the tag here and in .github/workflows/confluence.yml to a
+# newer one from https://github.com/TychonautVII/confluence-sync/releases
+confluence-sync @ git+https://github.com/TychonautVII/confluence-sync@v0.3.0

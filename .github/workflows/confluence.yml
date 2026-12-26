@@ -1,7 +1,7 @@
-# Publishes README.md and skills/ to Confluence Cloud with confluence-sync, from
-# its private repo. confluence/sync.toml says which files are pages. Every run
-# checks that the markdown converts. Publishing happens only once the repository
-# has the Confluence settings described in the README.
+# Publishes README.md and skills/ to Confluence Cloud with the confluence-sync
+# action, from its private repo. confluence/sync.toml says which files are pages.
+# Until the Confluence settings described in the README are added, it only checks
+# that every page converts, and leaves a warning saying what's missing.
 name: Publish to Confluence
 
 on:
@@ -20,43 +20,18 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    env:
-      CONFLUENCE_SYNC_TOKEN: ${{ secrets.CONFLUENCE_SYNC_TOKEN }}
-      CONFLUENCE_DOMAIN: ${{ vars.CONFLUENCE_DOMAIN }}
-      CONFLUENCE_SPACE_KEY: ${{ vars.CONFLUENCE_SPACE_KEY }}
-      CONFLUENCE_USER_NAME: ${{ vars.CONFLUENCE_USER_NAME }}
-      CONFLUENCE_ROOT_PAGE: ${{ vars.CONFLUENCE_ROOT_PAGE }}
-      CONFLUENCE_API_URL: ${{ vars.CONFLUENCE_API_URL }}
-      CONFLUENCE_API_KEY: ${{ secrets.CONFLUENCE_API_KEY }}
     steps:
-      - name: Say why nothing ran
-        if: env.CONFLUENCE_SYNC_TOKEN == ''
-        run: echo "::warning::Skipped. Add the CONFLUENCE_SYNC_TOKEN secret described in the README, so this workflow can install confluence-sync."
-
       - uses: actions/checkout@v7
-        if: env.CONFLUENCE_SYNC_TOKEN != ''
 
-      - uses: actions/setup-python@v7
-        if: env.CONFLUENCE_SYNC_TOKEN != ''
+      - name: Publish (or only check, until the Confluence settings are added)
+        uses: TychonautVII/confluence-sync@v0.3.0
         with:
-          python-version: "3.13"
-
-      - name: Install confluence-sync
-        if: env.CONFLUENCE_SYNC_TOKEN != ''
-        run: |
-          # The package's repo is private: let git read it with the token.
-          git config --global url."https://x-access-token:${CONFLUENCE_SYNC_TOKEN}@github.com/TychonautVII/".insteadOf "https://github.com/TychonautVII/"
-          pip install -r confluence/requirements.txt
-
-      - name: Check that every page converts
-        if: env.CONFLUENCE_SYNC_TOKEN != ''
-        run: confluence-sync -c confluence/sync.toml check
-
-      - name: Publish
-        if: env.CONFLUENCE_SYNC_TOKEN != '' && env.CONFLUENCE_API_KEY != '' && env.CONFLUENCE_DOMAIN != '' && env.CONFLUENCE_SPACE_KEY != ''
-        # The header from confluence/header.md replaces md2conf's own "generated" notice.
-        run: confluence-sync -c confluence/sync.toml publish
-
-      - name: Say why nothing was published
-        if: env.CONFLUENCE_SYNC_TOKEN != '' && (env.CONFLUENCE_API_KEY == '' || env.CONFLUENCE_DOMAIN == '' || env.CONFLUENCE_SPACE_KEY == '')
-        run: echo "::notice::Skipped publishing. Add the Confluence settings listed in the README to turn it on."
+          command: publish
+          config: confluence/sync.toml
+          if-missing-settings: skip
+          confluence-domain: ${{ vars.CONFLUENCE_DOMAIN }}
+          confluence-user-name: ${{ vars.CONFLUENCE_USER_NAME }}
+          confluence-api-key: ${{ secrets.CONFLUENCE_API_KEY }}
+          confluence-space-key: ${{ vars.CONFLUENCE_SPACE_KEY }}
+          confluence-root-page: ${{ vars.CONFLUENCE_ROOT_PAGE }}
+          confluence-api-url: ${{ vars.CONFLUENCE_API_URL }}
