@@ -1,6 +1,6 @@
 # Confluence pages: header and styling
 
-The skills are published to Confluence Cloud by [confluence-sync](https://github.com/TychonautVII/confluence-sync), which uses [md2conf](https://github.com/hunyadi/md2conf). [`sync.toml`](sync.toml) holds its settings for this repo: which files are pages, the header, and how imported pages are written. This page covers the header that goes on every page, and the styling you can add to a single page from its markdown.
+The skills are published to Confluence Cloud by [md-bridge](https://github.com/TychonautVII/md-bridge), which uses [md2conf](https://github.com/hunyadi/md2conf). [`sync.toml`](sync.toml) holds its settings for this repo: which files are pages, the header, and how imported pages are written. This page covers the header that goes on every page, and the styling you can add to a single page from its markdown.
 
 ## The header on every page
 
@@ -109,7 +109,7 @@ metadata:
 ---
 ```
 
-To set the width for every page instead, make a YAML file with the line `content-appearance-published: full-width` and add `--md2conf-args "--global-properties that-file.yaml"` to the `confluence-sync` commands in the workflow. A page's own setting wins over the shared file.
+To set the width for every page instead, make a YAML file with the line `content-appearance-published: full-width` and add `--md2conf-args "--global-properties that-file.yaml"` to the `md-bridge` commands in the workflow. A page's own setting wins over the shared file.
 
 ### Fonts
 
@@ -121,7 +121,7 @@ Every push runs the Confluence conversion as a check, and it fails if a page can
 
 ```sh
 pip install -r confluence/requirements.txt
-confluence-sync -c confluence/sync.toml check --build confluence/build
+md-bridge -c confluence/sync.toml check --build confluence/build
 ```
 
 That writes a `.csf` file next to each page in `confluence/build`, in the format Confluence stores.

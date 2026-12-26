@@ -1,4 +1,4 @@
-# Publishes README.md and skills/ to Confluence Cloud with the confluence-sync
+# Publishes README.md and skills/ to Confluence Cloud with the md-bridge
 # action, from its private repo. confluence/sync.toml says which files are pages.
 # Until the Confluence settings described in the README are added, it only checks
 # that every page converts, and leaves a warning saying what's missing.
@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Publish (or only check, until the Confluence settings are added)
-        uses: TychonautVII/confluence-sync@v0.3.0
+        uses: TychonautVII/md-bridge@v0.4.0
         with:
           command: publish
           config: confluence/sync.toml

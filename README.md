@@ -68,11 +68,11 @@ python sync.py && zensical serve     # or: zensical build
 
 ## Publishing to Confluence
 
-The same README and skills can be copied into Confluence Cloud as pages, by [confluence-sync](https://github.com/TychonautVII/confluence-sync), a package in its own private repo that uses [md2conf](https://github.com/hunyadi/md2conf). It works for any markdown; [`confluence/sync.toml`](confluence/sync.toml) sets it up for skills: each `SKILL.md` is its skill's page, `scripts/` and `assets/` stay out, and tags live under `metadata:`. This README becomes the parent page, each skill becomes a page under it, and a skill's other markdown files become pages under that skill. Tags become Confluence labels, and callouts become Confluence info, tip, note and warning boxes.
+The same README and skills can be copied into Confluence Cloud as pages, by [md-bridge](https://github.com/TychonautVII/md-bridge), a package in its own private repo that uses [md2conf](https://github.com/hunyadi/md2conf). It works for any markdown; [`confluence/sync.toml`](confluence/sync.toml) sets it up for skills: each `SKILL.md` is its skill's page, `scripts/` and `assets/` stay out, and tags live under `metadata:`. This README becomes the parent page, each skill becomes a page under it, and a skill's other markdown files become pages under that skill. Tags become Confluence labels, and callouts become Confluence info, tip, note and warning boxes.
 
-The **Publish to Confluence** workflow runs the [confluence-sync action](https://github.com/TychonautVII/confluence-sync/blob/main/docs/github-actions.md), which installs confluence-sync itself, so this repo needs no token for it. Two things turn it on:
+The **Publish to Confluence** workflow runs the [md-bridge action](https://github.com/TychonautVII/md-bridge/blob/main/docs/github-actions.md), which installs md-bridge itself, so this repo needs no token for it. Two things turn it on:
 
-1. **Let this repo use the action, once.** confluence-sync's repo is private, so in that repo go to **Settings > Actions > General**, and under **Access** choose **Accessible from repositories owned by the 'TychonautVII' user**, then **Save**. Until then, the workflow fails at **Set up job** saying it can't find the action.
+1. **Let this repo use the action, once.** md-bridge's repo is private, so in that repo go to **Settings > Actions > General**, and under **Access** choose **Accessible from repositories owned by the 'TychonautVII' user**, then **Save**. Until then, the workflow fails at **Set up job** saying it can't find the action.
 2. **Add the Confluence settings** to this repo under **Settings > Secrets and variables > Actions**. Until all of the required ones are there, every push only checks that the pages convert, and the run leaves a warning naming what's missing.
 
 | Name | Kind | Value |
@@ -93,9 +93,9 @@ Each page starts with a short header that says it's published from GitHub. To ch
 To try it from your own computer, with the same settings as environment variables, from the root of the repo:
 
 ```sh
-pip install -r confluence/requirements.txt          # signed in to GitHub as someone who can read confluence-sync
-confluence-sync -c confluence/sync.toml check        # converts every page, without connecting
-confluence-sync -c confluence/sync.toml publish
+pip install -r confluence/requirements.txt          # signed in to GitHub as someone who can read md-bridge
+md-bridge -c confluence/sync.toml check        # converts every page, without connecting
+md-bridge -c confluence/sync.toml publish
 ```
 
 ### Importing pages from Confluence
@@ -103,8 +103,8 @@ confluence-sync -c confluence/sync.toml publish
 The same package turns Confluence pages back into markdown, with their child pages, images and attached files:
 
 ```sh
-confluence-sync -c confluence/sync.toml import https://yourcompany.atlassian.net/wiki/spaces/ENG/pages/123456/Some+page --out skills/
+md-bridge -c confluence/sync.toml import https://yourcompany.atlassian.net/wiki/spaces/ENG/pages/123456/Some+page --out skills/
 ```
 
-The `[import]` part of `confluence/sync.toml` makes each page you name `skills/<name>/SKILL.md`, with a `name` and a `description`, and its child pages pages inside that skill. The description comes from the page's first paragraph, so rewrite it to say when to use the skill. Callouts, status labels, colors and code come back in the forms this repo uses, and other Confluence macros are kept as `csf` blocks. It reads `CONFLUENCE_USER_NAME` and `CONFLUENCE_API_KEY`, and doesn't change anything in Confluence. See [confluence-sync's docs on importing](https://github.com/TychonautVII/confluence-sync/blob/main/docs/importing.md) for the details.
+The `[import]` part of `confluence/sync.toml` makes each page you name `skills/<name>/SKILL.md`, with a `name` and a `description`, and its child pages pages inside that skill. The description comes from the page's first paragraph, so rewrite it to say when to use the skill. Callouts, status labels, colors and code come back in the forms this repo uses, and other Confluence macros are kept as `csf` blocks. It reads `CONFLUENCE_USER_NAME` and `CONFLUENCE_API_KEY`, and doesn't change anything in Confluence. See [md-bridge's docs on importing](https://github.com/TychonautVII/md-bridge/blob/main/docs/importing.md) for the details.
 

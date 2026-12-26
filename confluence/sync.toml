@@ -1,5 +1,5 @@
-# Settings for confluence-sync: which files become Confluence pages, and how
-# imported pages are written. See the confluence-sync docs for every setting.
+# Settings for md-bridge: which files become Confluence pages, and how
+# imported pages are written. See the md-bridge docs for every setting.
 # Paths are relative to this file.
 
 # Publish this README and the skills folder, from the repo's root.
@@ -22,7 +22,7 @@ frontmatter_section = "metadata"
 [github]
 repo = "TychonautVII/skills-browser"
 
-# `confluence-sync -c confluence/sync.toml import PAGE --out skills/` writes each
+# `md-bridge -c confluence/sync.toml import PAGE --out skills/` writes each
 # page you name as skills/<name>/SKILL.md, and its child pages as pages inside it.
 [import]
 top_file = "SKILL.md"
