@@ -2,4 +2,4 @@
 # md-bridge action instead, at the same version.
 # To upgrade, change the tag here and in .github/workflows/confluence.yml to a
 # newer one from https://github.com/TychonautVII/md-bridge/releases
-md-bridge @ git+https://github.com/TychonautVII/md-bridge@v0.4.0
+md-bridge @ git+https://github.com/TychonautVII/md-bridge@v0.6.0
